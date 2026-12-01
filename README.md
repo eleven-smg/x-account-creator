@@ -15,7 +15,7 @@ This project is not affiliated with X. Use it only with permission and in compli
 
 ## Roadmap
 
-Development tasks and proposed acceptance criteria live in [GitHub Issues](../../issues). The workflow, technology stack, and integration details are subject to change.
+Development tasks and proposed acceptance criteria live in [GitHub Issues](https://github.com/eleven-smg/x-account-creator/issues). The workflow, technology stack, and integration details are subject to change.
 
 ## Contributing
 
