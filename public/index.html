@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Signup assistant · Local demo</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="topbar"><div class="topbar-inner"><div class="brand"><span class="brand-mark" aria-hidden="true">S</span><span>Signup assistant</span></div><span class="badge">LOCAL DEMO</span></div></header>
+  <main class="container">
+    <div class="intro"><div><p class="eyebrow">WORKFLOW PROTOTYPE</p><h1>Stay in the loop.</h1><p class="lead">Follow each step, take over when needed, and continue when you're ready.</p></div><div class="demo-note"><span class="dot"></span><span><strong>Safe to explore</strong><br>Simulated signup only</span></div></div>
+    <div class="layout">
+      <section class="panel progress-panel" aria-labelledby="progress-title"><div class="panel-heading"><div><p class="eyebrow">YOUR RUN</p><h2 id="progress-title">Step map</h2></div><span id="progress-count" class="count">0 / 4</span></div><ol id="step-list" class="steps"></ol><div class="hint"><span aria-hidden="true">↗</span><p>The assistant pauses before handing over control. You decide when it continues.</p></div></section>
+      <section class="workspace" aria-labelledby="workspace-title">
+        <div class="workspace-head"><div><p class="eyebrow">BROWSER PREVIEW</p><h2 id="workspace-title">Simulated signup</h2><p class="subtle">This page uses fake data. Nothing is sent to X or Gmail.</p></div><span class="status-pill" id="mode-label">Ready</span></div>
+        <div class="browser"><div class="browser-chrome"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><span class="address">local demo / signup</span><span class="browser-lock" aria-hidden="true">◇</span></div><div class="mock-area"><div class="mock-card"><p class="mock-brand">DEMO ACCOUNT</p><div id="mock-content"></div></div></div></div>
+        <div class="control-bar"><div class="live-status"><span class="live-dot" aria-hidden="true"></span><p id="message" role="status" aria-live="polite">Ready to start the local demo.</p></div><div class="actions"><button id="start" class="primary" type="button">Start demo <span aria-hidden="true">→</span></button><button id="takeover" class="primary" type="button" hidden>Take over</button><button id="resume" class="primary" type="button" hidden>Continue automation <span aria-hidden="true">→</span></button><button id="cancel" class="secondary" type="button" hidden>Cancel run</button><button id="restart" class="secondary" type="button" hidden>Start again</button></div></div>
+      </section>
+    </div>
+    <footer>Prototype · No real accounts, inbox access, or external requests</footer>
+  </main>
+  <script type="module" src="./app.mjs"></script>
+</body>
+</html>

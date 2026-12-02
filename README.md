@@ -2,7 +2,23 @@
 
 An open-source project exploring a visible, user-authorized X account signup assistant, with an emphasis on clear status, privacy, and testability.
 
-> **Status: planning.** Signup, Gmail integration, vaults, network routing, CAPTCHA handling, the step map, and the interface have not been implemented or tested. A script, extension, or other form has not yet been selected.
+> **Status: prototype.** A local simulated step map is available. Real X signup, Gmail integration, vaults, proxy routing, CAPTCHA handling, and external-browser takeover are not implemented.
+
+## Try the local prototype
+
+Requires Python 3. Start the local demo with:
+
+```sh
+python3 server.py
+```
+
+The command opens a browser at `http://127.0.0.1:8765/`; stop the server with Ctrl+C. Use **Start demo**, then **Take over** to interact with the simulated form. Verification is deliberately blocked for the demonstration: take over and enter the on-screen demo code, then choose **Continue automation**. **Cancel run** stops the demo.
+
+This is a single local mock page, not a live browser integration: it does not create accounts, access Gmail, use proxies, or solve real challenges. Its state exists only in memory and resets on reload. Node.js is needed only for the coordinator unit tests:
+
+```sh
+node --test tests/engine.test.mjs
+```
 
 ## Proposed workflow
 
