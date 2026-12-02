@@ -11,6 +11,27 @@
   <header class="topbar"><div class="topbar-inner"><div class="brand"><span class="brand-mark" aria-hidden="true">S</span><span>Signup assistant</span></div><span class="badge">LOCAL DEMO</span></div></header>
   <main class="container">
     <div class="intro"><div><p class="eyebrow">WORKFLOW PROTOTYPE</p><h1>Stay in the loop.</h1><p class="lead">Follow each step, take over when needed, and continue when you're ready.</p></div><div class="demo-note"><span class="dot"></span><span><strong>Safe to explore</strong><br>Simulated signup only</span></div></div>
+    <details class="vault-panel">
+      <summary><span><span class="eyebrow">OPTIONAL CONFIGURATION</span><strong>Email &amp; username vaults</strong><small>Import lists or generate local demo candidates</small></span><span class="summary-action">Configure <span aria-hidden="true">⌄</span></span></summary>
+      <form id="vault-form" class="vault-form">
+        <p class="vault-notice">Local simulation only. Do not enter passwords or verification codes. Lists and usage are kept in memory until this page reloads.</p>
+        <div class="vault-grid">
+          <fieldset><legend>Email vault</legend>
+            <label for="base-email">Personal Gmail base address</label><input id="base-email" type="email" placeholder="name@gmail.com" autocomplete="off" required>
+            <label for="email-list">Email aliases <span class="muted">· one per line</span></label><textarea id="email-list" rows="3" placeholder="name+one@gmail.com" spellcheck="false"></textarea>
+            <label class="file-label" for="email-file">Or import a text file</label><input id="email-file" type="file" accept=".txt,text/plain">
+            <label for="alias-mode">When the list runs out</label><select id="alias-mode"><option value="plus">Generate plus aliases</option><option value="dots">Generate dot variants</option></select>
+          </fieldset>
+          <fieldset><legend>Username vault</legend>
+            <label for="base-username">Base username</label><input id="base-username" placeholder="e.g. creator" autocomplete="off" maxlength="11" required>
+            <label for="username-list">Usernames <span class="muted">· one per line</span></label><textarea id="username-list" rows="3" placeholder="creator_one" spellcheck="false"></textarea>
+            <label class="file-label" for="username-file">Or import a text file</label><input id="username-file" type="file" accept=".txt,text/plain">
+            <p class="field-hint">When the list runs out, add random characters to the base. Availability is not checked in this demo.</p>
+          </fieldset>
+        </div>
+        <div class="vault-actions"><button class="secondary" id="apply-vaults" type="submit">Apply vaults</button><p id="vault-status" role="status" aria-live="polite">Optional: demo defaults are used until configured.</p></div>
+      </form>
+    </details>
     <div class="layout">
       <section class="panel progress-panel" aria-labelledby="progress-title"><div class="panel-heading"><div><p class="eyebrow">YOUR RUN</p><h2 id="progress-title">Step map</h2></div><span id="progress-count" class="count">0 / 4</span></div><ol id="step-list" class="steps"></ol><div class="hint"><span aria-hidden="true">↗</span><p>The assistant pauses before handing over control. You decide when it continues.</p></div></section>
       <section class="workspace" aria-labelledby="workspace-title">

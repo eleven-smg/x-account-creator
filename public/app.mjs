@@ -1,13 +1,40 @@
 import { StepCoordinator, STEPS } from "./engine.mjs";
+import { EmailVault, UsernameVault } from "./vaults.mjs";
 
 const content = document.querySelector("#mock-content");
 const stepList = document.querySelector("#step-list");
 const buttons = Object.fromEntries(["start", "takeover", "resume", "cancel", "restart"].map((id) => [id, document.querySelector(`#${id}`)]));
 const mock = { index: 0, manual: false, values: ["", "", "", ""] };
 let coordinator;
+let emailVault = null;
+let usernameVault = null;
+let selection = { email: "demo@example.test", username: "demo_user" };
+const vaultForm = document.querySelector("#vault-form");
+const vaultStatus = document.querySelector("#vault-status");
+const input = (id) => document.querySelector(`#${id}`);
+
+for (const [fileId, textId] of [["email-file", "email-list"], ["username-file", "username-list"]]) {
+  input(fileId).addEventListener("change", async (event) => {
+    const file = event.target.files[0];
+    if (!file) return;
+    if (file.size > 100000) { vaultStatus.textContent = "File is too large. Use a text file under 100 KB."; event.target.value = ""; return; }
+    try { input(textId).value = await file.text(); vaultStatus.textContent = "Text file loaded locally. Apply vaults to validate."; }
+    catch { vaultStatus.textContent = "Could not read the file."; }
+  });
+}
+vaultForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  try {
+    const email = new EmailVault(input("base-email").value, input("email-list").value, input("alias-mode").value);
+    const username = new UsernameVault(input("base-username").value, input("username-list").value);
+    emailVault = email; usernameVault = username;
+    for (const element of vaultForm.querySelectorAll("input, textarea, select, button")) element.disabled = true;
+    vaultStatus.textContent = "Vaults applied in memory. Reload to clear and reconfigure.";
+  } catch (error) { vaultStatus.textContent = error.message; }
+});
 
 const demoSteps = [
-  { title: "Create your profile", description: "Enter a display name to start this demo.", label: "Display name", placeholder: "e.g. Alex", button: "Next step" },
+  { title: "Create your profile", description: "Use the selected email in this local demo.", label: "Email address", placeholder: "demo@example.test", button: "Next step" },
   { title: "Verify your email", description: "For this simulation, enter the demo code 123456.", label: "Demo verification code", placeholder: "123456", button: "Verify" },
   { title: "Choose a username", description: "Pick any name for the local simulation.", label: "Username", placeholder: "e.g. alex_demo", button: "Next step" },
   { title: "Review your details", description: "Confirm this is a demo. No real account will be created.", label: "Type DEMO to confirm", placeholder: "DEMO", button: "Finish demo" },
@@ -58,7 +85,7 @@ const adapter = {
     await wait(1800, signal);
     if (index !== mock.index) throw new Error("Unexpected mock state");
     if (index === 1) return "blocked"; // Demonstrate a human-required step.
-    mock.values[index] ||= ["Demo user", "", "demo_user", "DEMO"][index];
+    mock.values[index] ||= [selection.email, "", selection.username, "DEMO"][index];
     mock.index += 1;
     renderMock();
     return "submitted";
@@ -84,7 +111,10 @@ function render(state) {
     if (active) li.setAttribute("aria-current", "step");
     return li;
   }));
+  const lockVaultForm = Boolean(emailVault) || !["idle", "done", "cancelled"].includes(state.mode);
+  for (const element of vaultForm.querySelectorAll("input, textarea, select, button")) element.disabled = lockVaultForm;
   buttons.start.hidden = state.mode !== "idle";
+  buttons.start.disabled = state.mode !== "idle";
   buttons.takeover.hidden = !["running", "blocked"].includes(state.mode);
   buttons.resume.hidden = state.mode !== "manual";
   buttons.cancel.hidden = ["idle", "done", "cancelled"].includes(state.mode);
@@ -93,8 +123,29 @@ function render(state) {
 
 coordinator = new StepCoordinator(adapter, render);
 renderMock();
-buttons.start.addEventListener("click", () => coordinator.start());
+buttons.start.addEventListener("click", () => {
+  if (buttons.start.disabled) return;
+  buttons.start.disabled = true;
+  if (emailVault && usernameVault) {
+    const emailState = emailVault.snapshot();
+    const usernameState = usernameVault.snapshot();
+    try { selection = { email: emailVault.next(), username: usernameVault.next() }; }
+    catch (error) {
+      emailVault.restore(emailState); usernameVault.restore(usernameState);
+      vaultStatus.textContent = error.message; document.querySelector(".vault-panel").open = true;
+      buttons.start.disabled = false; return;
+    }
+  }
+  mock.values[0] = selection.email;
+  mock.values[2] = selection.username;
+  renderMock();
+  coordinator.start();
+});
 buttons.takeover.addEventListener("click", () => coordinator.takeover());
 buttons.resume.addEventListener("click", () => coordinator.resume());
 buttons.cancel.addEventListener("click", () => coordinator.cancel());
-buttons.restart.addEventListener("click", () => location.reload());
+buttons.restart.addEventListener("click", () => {
+  mock.index = 0; mock.manual = false; mock.values = ["", "", "", ""];
+  coordinator = new StepCoordinator(adapter, render);
+  renderMock();
+});
