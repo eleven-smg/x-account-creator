@@ -26,7 +26,9 @@ node --test tests/*.test.mjs
 
 The test-only `DemoAccountRecords` model represents a username, display name, date of birth, mailbox and alias as separate fields, with signup and account status initially unknown. It is not connected to the interface and holds data in memory only. It deliberately rejects passwords and tokens. It does not persist or encrypt data, verify account status, or provide a credential vault; do not use it for real account details. See the issues for the proposed secure storage, status checks and user-directed onboarding work.
 
-## Proposed workflow
+## Earlier proposed workflow — policy review required
+
+The following describes earlier ideas, not approved or implemented functionality. X’s current automation rules prohibit scripting the X website and its developer policy prohibits applications from requesting or storing X passwords. The workflow must be redesigned around permitted capabilities before implementation. See [security design](docs/security-design.md).
 
 1. The user starts a visible signup run and can watch the automation. A step map shows progress and provides a **Take over** action for each active step. Taking over pauses automation and hands control to the user; once the step is complete, the user can choose **Continue automation**. Resume should verify the current state rather than assume a step succeeded.
 2. Choose an address from an email vault containing user-provided Gmail aliases for one authorized mailbox. When the vault is exhausted, generate plus-address or dot variants if applicable and supported by both Gmail and the signup service.
@@ -42,7 +44,7 @@ This project is not affiliated with X or Google. Use it only with permission and
 
 ## Roadmap
 
-Development tasks and proposed acceptance criteria live in [GitHub Issues](https://github.com/eleven-smg/x-account-creator/issues). The workflow, technology stack, and integration details are subject to change.
+See the proposed [security design](docs/security-design.md) and separately runnable [research-module plan](docs/research-module-plan.md). Development tasks and proposed acceptance criteria live in [GitHub Issues](https://github.com/eleven-smg/x-account-creator/issues). The workflow, technology stack, and integration details are subject to change.
 
 ## Contributing
 
