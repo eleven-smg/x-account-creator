@@ -1,6 +1,6 @@
 # X research and planning module (proposal)
 
-Status: a synthetic-data dashboard prototype is available. No live data collection or real-account analytics exists. Keep this as a separately runnable module in the same repository for the hackathon; split it into a separate repository later only if its scope, release cycle or permissions justify it. It must not depend on the signup prototype or share credentials by default.
+Status: a browser-based public-page research experiment exists on a draft branch. It uses a visible browser, no API key, and only initially rendered posts. X prohibits website scripting; the local headed-browser launch has not been verified end to end. Keep this as a separately runnable module in the same repository for the hackathon; split it into a separate repository later only if its scope, release cycle or permissions justify it. It must not depend on the signup prototype or share credentials by default.
 
 ## Purpose
 
@@ -24,6 +24,6 @@ Help a user study patterns in publicly accessible posts and plan their own origi
 
 ## Hackathon MVP
 
-The current prototype uses synthetic fixture accounts and a read-only dashboard: account summary, latest-post cards, dual timezone, text/media metadata, aspect ratio, metrics snapshot, and a brief observations/limitations panel. Include posts with no media, missing dimensions and multi-media attachments. No credentials, real names or external requests. Test timezone and DST transitions, incomplete data, ratio math, ordering and zero-denominator metrics. Add live API integration only after an access-and-policy review.
+The dashboard experiment shows public-page results with dual timezones, visible media preview metadata, metrics snapshots and explicit limitations. It does not show synthetic accounts. Tests use synthetic fixtures and make no external requests. A separate earlier draft explores the official API approach. Production or public deployment requires an access, rights and policy review.
 
 Tracking: [#20](https://github.com/eleven-smg/x-account-creator/issues/20), [#21](https://github.com/eleven-smg/x-account-creator/issues/21), [#22](https://github.com/eleven-smg/x-account-creator/issues/22), [#23](https://github.com/eleven-smg/x-account-creator/issues/23).

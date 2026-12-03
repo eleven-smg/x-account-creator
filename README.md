@@ -22,9 +22,25 @@ This is a single local mock page, not a live browser integration: it does not cr
 node --test tests/*.test.mjs
 ```
 
-## Try the research demo
+## Experimental browser-based research
 
-Run `python3 -m http.server 8766 --bind 127.0.0.1 --directory research` and open `http://127.0.0.1:8766/`. This independent dashboard uses fictional fixtures only; it does not look up real accounts, call X, download media, or post anything. Select a sample account, compare timezones, filter posts, and inspect illustrative format summaries. The comparison timezone is user-selected, not the creator’s verified timezone. Metrics are synthetic snapshots, not evidence about the X algorithm. Stop the server with Ctrl+C.
+**Platform warning:** [X prohibits non-API website scripting and warns it can lead to account restrictions or suspension](https://help.x.com/en/rules-and-policies/x-automation). This experiment is not a policy-compliant substitute for the X API. Review the risks before deciding whether to use it.
+
+This independent, no-API experiment opens a visible browser and attempts to read up to ten initially rendered public posts for a user-provided handle. It does not log in, solve challenges, bypass restrictions, scroll for older posts, or use proxies. If X requires login or blocks access, lookup stops. It makes external requests to X only when the user explicitly searches; it does not require a paid API key, but availability is not guaranteed.
+
+Requires Node.js 18+ and a local graphical desktop. In the repository directory:
+
+```sh
+npm install
+npx playwright install chromium
+npm run research
+```
+
+Open `http://127.0.0.1:8766/`, enter a username and acknowledge the policy warning. The experimental extractor has been checked on one public profile in a shared browser and tested offline with fixtures. **The exact local, headed-browser launch path has not yet been verified end to end.** If Chromium fails to install, refer to the official Playwright installation documentation; the program will not automatically bypass site restrictions.
+
+Only currently rendered posts are shown, not full history. Media may be missed and dimensions describe loaded previews, not necessarily original files. Posting time may be estimated from the post ID if not shown in the page; the app labels this. The second timezone is user-selected, not the creator's verified timezone. Metrics can be unavailable, and small samples cannot reveal the full X algorithm or predict virality. Location, credentials and sessions are not collected; results remain in the browser tab until cleared or reloaded, and no media files are saved by the app. Respect content rights and applicable platform rules.
+
+Run `npm test` after the Chromium installation to execute offline fixture tests. No test needs credentials or contacts X.
 
 ## Experimental account-record model
 
