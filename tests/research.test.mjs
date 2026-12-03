@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ratio, formatPost, dateInZone, summarize, sortedPosts } from '../research/analysis.mjs';
+import { ratio, formatPost, dateInZone, summarize, sortedPosts, summarizePostingTimes } from '../research/analysis.mjs';
 import { samples } from '../research/data.mjs';
 
 test('aspect ratios reduce correctly; invalid or missing dimensions are unknown', () => {
@@ -29,4 +29,31 @@ test('fixture counts, chronological order and median reconcile', () => {
   assert.deepEqual(summarize(posts).find(r=>r.type==='Text only'), {type:'Text only',postCount:2,measuredCount:2,medianLikes:32});
   assert.equal(summarize(posts).reduce((n,row)=>n+row.postCount,0),posts.length);
   assert.deepEqual(samples[1].posts.find(p=>p.id==='f3').media.map(m=>m.type),['video','photo']);
+});
+
+test('posting-time summary reconciles missing metrics, estimated and unknown timestamps', () => {
+  const posts = [
+    {createdAt:'2026-01-01T00:00:00Z',likes:2},
+    {createdAt:'2026-01-01T05:59:00Z',likes:8,timeSource:'post-id'},
+    {createdAt:'2026-01-01T06:00:00Z',likes:null},
+    {createdAt:'2026-01-01T12:00:00Z',likes:0},
+    {createdAt:'2026-01-01T18:00:00Z',likes:9},
+    {createdAt:null,likes:100}, {createdAt:'bad',likes:10}
+  ];
+  const result = summarizePostingTimes(posts,'UTC');
+  assert.deepEqual(result.rows.map(r=>r.postCount),[2,1,1,1]);
+  assert.deepEqual(result.rows.map(r=>r.medianLikes),[5,null,0,9]);
+  assert.deepEqual(result.rows.map(r=>r.measuredCount),[2,0,1,1]);
+  assert.equal(result.unknownCount,2); assert.equal(result.estimatedCount,1);
+  assert.equal(result.rows.reduce((n,row)=>n+row.postCount,0)+result.unknownCount,posts.length);
+  assert.deepEqual(summarizePostingTimes(posts,'Bad/Zone').rows.map(r=>r.postCount),[0,0,0,0]);
+  assert.equal(summarizePostingTimes(posts,'Bad/Zone').unknownCount,posts.length);
+});
+test('posting-time summary uses selected timezone and DST boundaries', () => {
+  const posts=[{createdAt:'2026-01-01T12:30:00Z',likes:1},{createdAt:'2026-07-01T12:30:00Z',likes:3}];
+  assert.deepEqual(summarizePostingTimes(posts,'UTC').rows.map(r=>r.postCount),[0,0,2,0]);
+  assert.deepEqual(summarizePostingTimes(posts,'Australia/Sydney').rows.map(r=>r.postCount),[0,0,0,2]);
+  const crossing=[{createdAt:'2026-01-01T13:30:00Z',likes:1},{createdAt:'2026-07-01T13:30:00Z',likes:3}];
+  assert.deepEqual(summarizePostingTimes(crossing,'Australia/Sydney').rows.map(r=>r.postCount),[1,0,0,1]);
+  assert.deepEqual(summarizePostingTimes([],'UTC').rows.map(r=>r.medianLikes),[null,null,null,null]);
 });
