@@ -16,7 +16,7 @@ test('timezones account for DST and reject invalid dates or zones', () => {
   assert.equal(dateInZone('2026-01-02T12:00:00Z','Africa/Lagos'), '2 Jan 2026, 13:00');
   assert.equal(dateInZone('2026-01-02T12:00:00Z','Australia/Sydney'), '2 Jan 2026, 23:00');
   assert.equal(dateInZone('2026-07-02T12:00:00Z','Australia/Sydney'), '2 Jul 2026, 22:00');
-  assert.equal(dateInZone('bad','Africa/Lagos'), 'Unknown time'); assert.equal(dateInZone('2026-01-01T00:00:00Z','Bad/Zone'), 'Unknown time');
+  assert.equal(dateInZone('bad','Africa/Lagos'), 'Unknown time'); assert.equal(dateInZone(null,'Africa/Lagos'), 'Unknown time'); assert.equal(dateInZone('2026-01-01T00:00:00Z','Bad/Zone'), 'Unknown time');
 });
 test('summary handles missing metrics and empty data without changing original data', () => {
   const input = [{media:[],likes:2},{media:[],likes:8},{media:[],likes:null},{media:[{type:'photo'}],likes:undefined}];
