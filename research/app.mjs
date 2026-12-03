@@ -83,7 +83,12 @@ $('#lookup-form').addEventListener('submit', async (event) => {
     liveAccount = result.account;
     $('#lookup-status').textContent = 'Lookup complete. Only visible posts are shown; results are not saved.';
     render();
-  } catch (error) { if (requestGeneration === generation) $('#lookup-status').textContent = error.message || 'Lookup failed.'; }
+  } catch (error) {
+    if (requestGeneration === generation) {
+      const note = liveAccount ? ` Previous results for ${liveAccount.handle} are still shown.` : '';
+      $('#lookup-status').textContent = (error.message || 'Lookup failed.') + note;
+    }
+  }
   finally { button.disabled = false; }
 });
 $('#timezone').addEventListener('change', render);
