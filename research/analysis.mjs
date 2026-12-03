@@ -36,3 +36,29 @@ export function sortedPosts(posts) {
   const timestamp = (value) => { const n = typeof value === 'string' ? Date.parse(value) : NaN; return Number.isFinite(n) ? n : -Infinity; };
   return [...posts].sort((a, b) => timestamp(b.createdAt) - timestamp(a.createdAt));
 }
+
+// Descriptive only: compare posting-time buckets in the user's selected timezone.
+export function summarizePostingTimes(posts, zone) {
+  const groups = ['00:00–05:59', '06:00–11:59', '12:00–17:59', '18:00–23:59']
+    .map((label) => ({label, postCount:0, likes:[]}));
+  let formatter;
+  try { formatter = new Intl.DateTimeFormat('en-GB', {timeZone:zone, hour:'2-digit', hourCycle:'h23'}); }
+  catch { formatter = null; }
+  let unknownCount = 0; let estimatedCount = 0;
+  for (const post of posts) {
+    const stamp = typeof post.createdAt === 'string' && post.createdAt.trim() ? Date.parse(post.createdAt) : NaN;
+    if (!formatter || !Number.isFinite(stamp)) { unknownCount++; continue; }
+    const hour = Number(formatter.format(new Date(stamp)));
+    if (!Number.isInteger(hour) || hour < 0 || hour > 23) { unknownCount++; continue; }
+    const group = groups[Math.floor(hour / 6)];
+    group.postCount++;
+    if (post.timeSource === 'post-id') estimatedCount++;
+    if (Number.isFinite(post.likes) && post.likes >= 0) group.likes.push(post.likes);
+  }
+  const rows = groups.map(({label, postCount, likes}) => {
+    likes.sort((a, b) => a - b);
+    const middle = Math.floor(likes.length / 2);
+    return {label, postCount, measuredCount:likes.length, medianLikes:likes.length ? (likes.length % 2 ? likes[middle] : (likes[middle - 1] + likes[middle]) / 2) : null};
+  });
+  return {rows, unknownCount, estimatedCount};
+}

@@ -1,4 +1,4 @@
-import { dateInZone, formatPost, ratio, sortedPosts, summarize } from './analysis.mjs';
+import { dateInZone, formatPost, ratio, sortedPosts, summarize, summarizePostingTimes } from './analysis.mjs';
 
 const $ = (s) => document.querySelector(s);
 let liveAccount = null;
@@ -20,7 +20,7 @@ function render() {
   $('#results').hidden = !account;
   if (!account) {
     $('#mode-title').textContent = 'Waiting for a search'; $('#mode-note').textContent = 'No account has been loaded'; $('#clear-live').hidden = true;
-    $('#posts').replaceChildren(); $('#summary').replaceChildren();
+    $('#posts').replaceChildren(); $('#summary').replaceChildren(); $('#time-summary').replaceChildren(); $('#time-zone-summary').textContent = ''; $('#time-quality').textContent = '';
     for (const id of ['#account-name', '#account-handle', '#account-bio', '#avatar', '#followers', '#post-count', '#coverage', '#snapshot', '#summary-window']) $(id).textContent = '';
     return;
   }
@@ -42,12 +42,22 @@ function render() {
   $('#coverage').textContent = account.coverage;
   $('#snapshot').textContent = `Metrics snapshot: ${dateInZone(account.snapshotAt, 'UTC')} UTC · browser page`;
   const ordered = sortedPosts(account.posts);
-  $('#summary-window').textContent = ordered.length ? `Window: ${dateInZone(ordered.at(-1).createdAt, 'UTC')} – ${dateInZone(ordered[0].createdAt, 'UTC')} UTC · snapshot: ${dateInZone(account.snapshotAt, 'UTC')} UTC` : 'No posts in sample.';
+  const dated = ordered.filter((post) => typeof post.createdAt === 'string' && Number.isFinite(Date.parse(post.createdAt)));
+  $('#summary-window').textContent = dated.length ? `Window: ${dateInZone(dated.at(-1).createdAt, 'UTC')} – ${dateInZone(dated[0].createdAt, 'UTC')} UTC · snapshot: ${dateInZone(account.snapshotAt, 'UTC')} UTC` : 'No dated posts in sample.';
   const summary = $('#summary'); summary.replaceChildren();
   for (const row of summarize(account.posts)) {
     const tr = document.createElement('tr');
     for (const value of [row.type, String(row.postCount), row.medianLikes === null ? 'Not available' : `${row.medianLikes.toLocaleString('en-US')} (${row.measuredCount} measured)`]) tr.append(el('td', value));
     summary.append(tr);
+  }
+  const timeSummary = summarizePostingTimes(account.posts, zone);
+  $('#time-zone-summary').textContent = `All sampled posts · ${zone} (selected timezone)`;
+  $('#time-quality').textContent = `Unavailable times: ${timeSummary.unknownCount} · Estimated from post ID: ${timeSummary.estimatedCount}`;
+  const timeTable = $('#time-summary'); timeTable.replaceChildren();
+  for (const row of timeSummary.rows) {
+    const tr = document.createElement('tr');
+    for (const value of [row.label, String(row.postCount), row.medianLikes === null ? 'Not available' : `${row.medianLikes.toLocaleString('en-US')} (${row.measuredCount} measured)`]) tr.append(el('td', value));
+    timeTable.append(tr);
   }
   const posts = $('#posts'); posts.replaceChildren();
   const visible = sortedPosts(account.posts).filter((post) => filter === 'All' || formatPost(post.media, post.mediaKnown) === filter);
