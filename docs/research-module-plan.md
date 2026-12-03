@@ -1,6 +1,6 @@
 # X research and planning module (proposal)
 
-Status: planning only. No live data collection or analytics dashboard exists. Keep this as a separately runnable module in the same repository for the hackathon; split it into a separate repository later only if its scope, release cycle or permissions justify it. It must not depend on the signup prototype or share credentials by default.
+Status: a synthetic-data dashboard prototype is available. No live data collection or real-account analytics exists. Keep this as a separately runnable module in the same repository for the hackathon; split it into a separate repository later only if its scope, release cycle or permissions justify it. It must not depend on the signup prototype or share credentials by default.
 
 ## Purpose
 
@@ -24,6 +24,6 @@ Help a user study patterns in publicly accessible posts and plan their own origi
 
 ## Hackathon MVP
 
-Start with synthetic fixture accounts and a read-only dashboard: account summary, latest-post cards, dual timezone, text/media metadata, aspect ratio, metrics snapshot, and a brief observations/limitations panel. Include posts with no media, missing dimensions and multi-media attachments. No credentials, real names or external requests. Test timezone and DST transitions, incomplete data, ratio math, ordering and zero-denominator metrics. Add live API integration only after an access-and-policy review.
+The current prototype uses synthetic fixture accounts and a read-only dashboard: account summary, latest-post cards, dual timezone, text/media metadata, aspect ratio, metrics snapshot, and a brief observations/limitations panel. Include posts with no media, missing dimensions and multi-media attachments. No credentials, real names or external requests. Test timezone and DST transitions, incomplete data, ratio math, ordering and zero-denominator metrics. Add live API integration only after an access-and-policy review.
 
 Tracking: [#20](https://github.com/eleven-smg/x-account-creator/issues/20), [#21](https://github.com/eleven-smg/x-account-creator/issues/21), [#22](https://github.com/eleven-smg/x-account-creator/issues/22), [#23](https://github.com/eleven-smg/x-account-creator/issues/23).
