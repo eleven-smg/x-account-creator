@@ -22,6 +22,10 @@ This is a single local mock page, not a live browser integration: it does not cr
 node --test tests/*.test.mjs
 ```
 
+## Try the research demo
+
+Run `python3 -m http.server 8766 --bind 127.0.0.1 --directory research` and open `http://127.0.0.1:8766/`. This independent dashboard uses fictional fixtures only; it does not look up real accounts, call X, download media, or post anything. Select a sample account, compare timezones, filter posts, and inspect illustrative format summaries. The comparison timezone is user-selected, not the creator’s verified timezone. Metrics are synthetic snapshots, not evidence about the X algorithm. Stop the server with Ctrl+C.
+
 ## Experimental account-record model
 
 The test-only `DemoAccountRecords` model represents a username, display name, date of birth, mailbox and alias as separate fields, with signup and account status initially unknown. It is not connected to the interface and holds data in memory only. It deliberately rejects passwords and tokens. It does not persist or encrypt data, verify account status, or provide a credential vault; do not use it for real account details. See the issues for the proposed secure storage, status checks and user-directed onboarding work.
