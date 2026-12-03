@@ -25,14 +25,25 @@ async function readBody(req) {
 }
 // Only messages explicitly created by this server are shown to users.
 class LookupError extends Error {}
-async function lookup(username) {
-  const browser = await chromium.launch({headless:false});
+// Parameters are injectable by local tests only, never by a request.
+export function createPublicLookup({launch = () => chromium.launch({headless:false}), profileBase = 'https://x.com', navigationTimeout = 30000, visibleTimeout = 15000} = {}) {
+return async function lookup(username) {
+  let browser;
+  try { browser = await launch(); }
+  catch (error) {
+    const message = String(error?.message || '');
+    if (/XServer|X server|missing X server|DISPLAY/i.test(message)) throw new LookupError('Visible browser could not start: no graphical display was found. Use a desktop session or check the display setup.');
+    if (/executable (doesn.t exist|not found)|browser.*not installed/i.test(message)) throw new LookupError('Chromium is not installed. Run npx playwright install chromium and try again.');
+    throw new LookupError('Visible browser could not start. Check Playwright and Chromium installation.');
+  }
   try {
     const context = await browser.newContext();
     const page = await context.newPage();
-    const response = await page.goto(`https://x.com/${username}`, {waitUntil:'domcontentloaded',timeout:30000});
+    let response;
+    try { response = await page.goto(`${profileBase}/${username}`, {waitUntil:'domcontentloaded',timeout:navigationTimeout}); }
+    catch { throw new LookupError('The profile page could not be loaded. Check your connection and whether X is accessible.'); }
     if (response && response.status() >= 400) throw new LookupError(`X returned HTTP ${response.status()}.`);
-    try { await page.locator('article').first().waitFor({state:'visible', timeout:15000}); }
+    try { await page.locator('article').first().waitFor({state:'visible', timeout:visibleTimeout}); }
     catch { throw new LookupError('No public posts were visible. X may require login, block access, or the account may be unavailable.'); }
     const extracted = await page.evaluate(extractVisiblePosts, username);
     for (const post of extracted.posts) {
@@ -44,7 +55,9 @@ async function lookup(username) {
       live:true, snapshotAt:new Date().toISOString(), posts:extracted.posts,
       coverage:`${extracted.posts.length} visible posts · not full history`, source:'Browser page'};
   } finally { await browser.close(); }
+};
 }
+const lookup = createPublicLookup();
 // Injection is only available to local test code, not to HTTP clients.
 export function createResearchServer({lookupProfile = lookup} = {}) {
   let busy = false;
