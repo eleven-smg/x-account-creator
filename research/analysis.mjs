@@ -11,6 +11,7 @@ export function formatPost(media) {
   return ({photo: 'Photo', video: 'Video', animated_gif: 'GIF'})[media[0]?.type] || 'Other media';
 }
 export function dateInZone(instant, zone) {
+  if (typeof instant !== 'string' || !instant.trim()) return 'Unknown time';
   const date = new Date(instant);
   if (!Number.isFinite(date.valueOf())) return 'Unknown time';
   try { return new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: zone }).format(date); }
@@ -32,5 +33,6 @@ export function summarize(posts) {
   });
 }
 export function sortedPosts(posts) {
-  return [...posts].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+  const timestamp = (value) => { const n = typeof value === 'string' ? Date.parse(value) : NaN; return Number.isFinite(n) ? n : -Infinity; };
+  return [...posts].sort((a, b) => timestamp(b.createdAt) - timestamp(a.createdAt));
 }

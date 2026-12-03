@@ -22,9 +22,21 @@ This is a single local mock page, not a live browser integration: it does not cr
 node --test tests/*.test.mjs
 ```
 
-## Try the research demo
+## Research Lab: experimental public-account lookup
 
-Run `python3 -m http.server 8766 --bind 127.0.0.1 --directory research` and open `http://127.0.0.1:8766/`. This independent dashboard uses fictional fixtures only; it does not look up real accounts, call X, download media, or post anything. Select a sample account, compare timezones, filter posts, and inspect illustrative format summaries. The comparison timezone is user-selected, not the creator’s verified timezone. Metrics are synthetic snapshots, not evidence about the X algorithm. Stop the server with Ctrl+C.
+This draft adds a read-only, single-page public-account search using the official X API, in addition to fictional samples. It has only been tested with mocked API responses; **real X lookup has not been verified**. A developer-owned app-only bearer token with sufficient X API access and any required credits is needed. X may charge for reads; check the [current pricing](https://docs.x.com/x-api/getting-started/pricing) and your access first. The tool sends no X request until **Search X** is pressed.
+
+To run the local server, configure your own developer app token outside the application UI and run:
+
+```sh
+python3 research/server.py
+```
+
+Open `http://127.0.0.1:8766/`. The server reads `X_BEARER_TOKEN` from its environment, retains it in the server process and does not send it to the browser. Never paste the token into the username field, commit it, or share it in chat. Use a secure local method to set environment variables and recognize that other processes under your user may be able to inspect them. Stop the server with Ctrl+C.
+
+Search retrieves at most ten recent posts (one page) per lookup. It does not collect profile location, download media, search protected accounts, save or export content, or establish a creator's timezone. Results remain temporarily in the browser tab; clearing the view or reloading removes them. Fields or media details may be unavailable, and incomplete responses are labelled. The sample accounts remain available without X access. Verify X policies, entitlement, costs, privacy and display requirements before using the prototype with real data.
+
+Run `node --test tests/*.test.mjs` and `python3 -m unittest discover -s tests -p 'test_*.py'` for offline tests; none require credentials or call X.
 
 ## Experimental account-record model
 

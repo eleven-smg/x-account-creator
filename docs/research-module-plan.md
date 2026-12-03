@@ -1,6 +1,6 @@
 # X research and planning module (proposal)
 
-Status: a synthetic-data dashboard prototype is available. No live data collection or real-account analytics exists. Keep this as a separately runnable module in the same repository for the hackathon; split it into a separate repository later only if its scope, release cycle or permissions justify it. It must not depend on the signup prototype or share credentials by default.
+Status: a synthetic-data dashboard and an experimental, unverified official-API lookup prototype are available on draft branches. Live X access has not been tested. Keep this as a separately runnable module in the same repository for the hackathon; split it into a separate repository later only if its scope, release cycle or permissions justify it. It must not depend on the signup prototype or share credentials by default.
 
 ## Purpose
 
