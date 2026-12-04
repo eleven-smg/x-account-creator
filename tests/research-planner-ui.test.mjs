@@ -11,7 +11,7 @@ test('manual experiment plan validates choices, renders safely and clears withou
   const browser=await chromium.launch({headless:true,...(process.env.TEST_CHROMIUM_PATH?{executablePath:process.env.TEST_CHROMIUM_PATH}:{})});t.after(()=>browser.close());
   const page=await browser.newPage({viewport:{width:1440,height:1000}});
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
-  await page.locator('#risk-consent').check();await page.locator('#username').fill('fixture');await page.locator('#lookup-button').click();await page.locator('#planner-title').waitFor();
+  await page.locator('#risk-consent').check();await page.locator('#username').fill('fixture');await page.locator('#lookup-button').click();await page.locator('#results').waitFor({state:'visible'});
   await page.locator('#plan-start').fill('2026-12-02');await page.locator('#plan-end').fill('2026-12-01');
   await page.locator('#planner-form button[type=submit]').click();assert.match(await page.locator('#plan-output').textContent(),/valid date range/);
   await page.locator('#plan-end').fill('2026-12-20');await page.locator('#plan-b').selectOption('Text only');await page.locator('#planner-form button[type=submit]').click();assert.match(await page.locator('#plan-output').textContent(),/two different formats/);

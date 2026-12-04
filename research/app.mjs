@@ -1,4 +1,5 @@
 import { dateInZone, formatPost, ratio, sortedPosts, summarize, summarizePostingTimes, experimentPrompt } from './analysis.mjs';
+import { validatePlan, savePlan, loadPlan, deletePlan } from './plan-storage.mjs';
 
 const $ = (s) => document.querySelector(s);
 let liveAccount = null;
@@ -79,14 +80,17 @@ function render() {
   });
 }
 function clearPlan() { $('#planner-form').reset(); $('#plan-output').replaceChildren(); }
+function readPlan() {
+  return { a: $('#plan-a').value, b: $('#plan-b').value, start: $('#plan-start').value, end: $('#plan-end').value, metric: $('#plan-metric').value, age: Number($('#plan-age').value) };
+}
+function getLocalStorage() { try { return window.localStorage; } catch { return null; } }
 $('#planner-form').addEventListener('submit', (event) => {
   event.preventDefault();
-  const a = $('#plan-a').value, b = $('#plan-b').value;
-  const start = $('#plan-start').value, end = $('#plan-end').value;
-  const metric = $('#plan-metric').value.toLowerCase(), age = Number($('#plan-age').value);
+  const { a, b, start, end, age } = readPlan();
+  const metric = $('#plan-metric').value.toLowerCase();
   const output = $('#plan-output'); output.replaceChildren();
   if (a === b) { output.textContent = 'Choose two different formats to compare.'; return; }
-  if (!start || !end || start > end || !Number.isInteger(age) || age < 1 || age > 365) {
+  if (!validatePlan(readPlan())) {
     output.textContent = 'Choose a valid date range and a comparison age from 1 to 365 days.'; return;
   }
   const heading = el('h3', 'Your plan');
@@ -100,7 +104,24 @@ $('#planner-form').addEventListener('submit', (event) => {
   output.append(heading, list);
 });
 $('#clear-plan').addEventListener('click', clearPlan);
-$('#clear-live').addEventListener('click', () => { generation++; liveAccount = null; clearPlan(); $('#username').value = ''; $('#lookup-status').textContent = 'Results cleared from this tab.'; render(); });
+$('#save-plan').addEventListener('click', () => {
+  const result = savePlan(getLocalStorage(), readPlan());
+  $('#storage-status').textContent = ({ saved: 'Plan saved on this browser profile. Save again to replace it.', invalid: 'Choose different formats, valid dates and a comparison age before saving.', unavailable: 'Browser storage is unavailable. The plan was not saved.' })[result];
+});
+$('#load-plan').addEventListener('click', () => {
+  const result = loadPlan(getLocalStorage());
+  if (result.status === 'loaded') {
+    for (const [key, id] of Object.entries({a:'plan-a',b:'plan-b',start:'plan-start',end:'plan-end',metric:'plan-metric',age:'plan-age'})) $(`#${id}`).value = result.plan[key];
+    $('#plan-output').replaceChildren();
+  }
+  $('#storage-status').textContent = ({ loaded: 'Saved plan loaded. Choose Create plan to review it.', missing: 'No saved plan was found in this browser profile.', invalid: 'The saved plan is invalid or unsupported. You can delete it.', unavailable: 'Browser storage is unavailable. The plan could not be loaded.' })[result.status];
+});
+$('#delete-plan').addEventListener('click', () => {
+  const result = deletePlan(getLocalStorage());
+  $('#storage-status').textContent = result === 'deleted' ? 'Saved plan deleted from this browser profile.' : 'Browser storage is unavailable. The saved plan could not be deleted.';
+});
+
+$('#clear-live').addEventListener('click', () => { generation++; liveAccount = null; $('#username').value = ''; $('#lookup-status').textContent = 'Results cleared from this tab.'; render(); });
 $('#lookup-form').addEventListener('submit', async (event) => {
   event.preventDefault();
   const username = $('#username').value.trim();
@@ -113,7 +134,6 @@ $('#lookup-form').addEventListener('submit', async (event) => {
     const result = await response.json();
     if (requestGeneration !== generation) return;
     if (!response.ok) throw new Error(result.error || 'Lookup failed.');
-    clearPlan();
     liveAccount = result.account;
     $('#lookup-status').textContent = 'Lookup complete. Only visible posts are shown; results are not saved.';
     render();

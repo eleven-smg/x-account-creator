@@ -1,6 +1,6 @@
 # Research sample saving: assessment and plan
 
-Status: **design only**; the browser experiment keeps results in memory and does not save research samples. Tracked in [#29](https://github.com/eleven-smg/x-account-creator/issues/29).
+Status: **design only**; the browser experiment keeps results in memory and does not save research samples. The separate manual experiment planner can optionally save its own format/date/metric settings in browser storage; it does not save collected accounts or posts. Tracked in [#29](https://github.com/eleven-smg/x-account-creator/issues/29).
 
 ## Findings and decision
 
