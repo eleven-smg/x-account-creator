@@ -36,6 +36,15 @@
             <button type="submit">Create plan</button><button type="button" id="clear-plan" class="secondary">Clear plan</button>
           </form>
           <div id="plan-output" class="plan-output" role="status" aria-live="polite"></div>
+          <div class="manual-outcomes" aria-labelledby="outcomes-title">
+            <h3 id="outcomes-title">Compare your results</h3>
+            <p>For each post, enter its count for the selected measure at the same post age. Separate counts with commas or new lines; use ? for a missing count. These numbers stay in this tab and are not saved. Changing either format or the measure clears them.</p>
+            <form id="outcomes-form">
+              <div class="planner-grid"><div><label for="outcomes-a">First format counts</label><textarea id="outcomes-a" rows="3" maxlength="5000" placeholder="e.g. 12, 18, ?" autocomplete="off"></textarea></div><div><label for="outcomes-b">Second format counts</label><textarea id="outcomes-b" rows="3" maxlength="5000" placeholder="e.g. 10, 20, 30" autocomplete="off"></textarea></div></div>
+              <button type="submit">Compare results</button><button type="button" id="clear-outcomes" class="secondary">Clear results</button>
+            </form>
+            <div id="outcomes-output" class="outcomes-output" role="status" aria-live="polite"></div>
+          </div>
           <div class="plan-storage" aria-labelledby="plan-storage-title">
             <h3 id="plan-storage-title">Save one plan on this device</h3>
             <p>Only your selected formats, dates and measurement settings are saved—not account details, researched posts or metrics. Saving again replaces the previous plan; Clear plan does not delete it. Browser storage is not encrypted and may be cleared; anyone with access to this browser profile may see it.</p>

@@ -7,7 +7,7 @@ import { chromium } from 'playwright';
 import { extractVisiblePosts, inferredPostTime } from './extract.mjs';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
-const allowed = new Map([['/','index.html'],['/index.html','index.html'],['/styles.css','styles.css'],['/app.mjs','app.mjs'],['/analysis.mjs','analysis.mjs'],['/plan-storage.mjs','plan-storage.mjs']]);
+const allowed = new Map([['/','index.html'],['/index.html','index.html'],['/styles.css','styles.css'],['/app.mjs','app.mjs'],['/analysis.mjs','analysis.mjs'],['/plan-storage.mjs','plan-storage.mjs'],['/manual-outcomes.mjs','manual-outcomes.mjs']]);
 const types = {'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.mjs':'text/javascript; charset=utf-8'};
 function headers(res, type) {
   res.setHeader('Content-Type', type); res.setHeader('Cache-Control','no-store'); res.setHeader('X-Content-Type-Options','nosniff');

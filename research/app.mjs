@@ -1,5 +1,6 @@
 import { dateInZone, formatPost, ratio, sortedPosts, summarize, summarizePostingTimes, experimentPrompt } from './analysis.mjs';
 import { validatePlan, savePlan, loadPlan, deletePlan } from './plan-storage.mjs';
+import { compareOutcomes } from './manual-outcomes.mjs';
 
 const $ = (s) => document.querySelector(s);
 let liveAccount = null;
@@ -79,7 +80,8 @@ function render() {
     const metrics = el('div', null, 'metrics'); metrics.append(el('span', `${count(post.likes)} likes`), el('span', `${count(post.reposts)} reposts`), el('span', `${count(post.replies)} replies`)); bottom.append(metrics); article.append(bottom); posts.append(article);
   });
 }
-function clearPlan() { $('#planner-form').reset(); $('#plan-output').replaceChildren(); }
+function clearOutcomes() { $('#outcomes-form').reset(); $('#outcomes-output').replaceChildren(); }
+function clearPlan() { $('#planner-form').reset(); $('#plan-output').replaceChildren(); clearOutcomes(); }
 function readPlan() {
   return { a: $('#plan-a').value, b: $('#plan-b').value, start: $('#plan-start').value, end: $('#plan-end').value, metric: $('#plan-metric').value, age: Number($('#plan-age').value) };
 }
@@ -103,6 +105,29 @@ $('#planner-form').addEventListener('submit', (event) => {
   ]) list.append(el('li', line));
   output.append(heading, list);
 });
+$('#planner-form').addEventListener('input', (event) => {
+  $('#plan-output').replaceChildren();
+  $('#outcomes-output').replaceChildren();
+  if (['plan-a', 'plan-b', 'plan-metric'].includes(event.target.id)) clearOutcomes();
+});
+$('#outcomes-form').addEventListener('input', () => $('#outcomes-output').replaceChildren());
+$('#outcomes-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const output = $('#outcomes-output'); output.replaceChildren();
+  const plan = validatePlan(readPlan());
+  if (!plan) { output.textContent = 'Complete a valid plan with two different formats first.'; return; }
+  const result = compareOutcomes($('#outcomes-a').value, $('#outcomes-b').value);
+  if (!result) { output.textContent = 'Enter 1–100 whole-number counts per format, separated by commas or new lines. Use ? for missing values.'; return; }
+  output.append(el('h3', 'Observed results'));
+  const list = el('ul', null);
+  for (const [name, row] of [[plan.a, result.a], [plan.b, result.b]]) {
+    const median = row.median === null ? 'not available' : row.median.toLocaleString('en-US');
+    list.append(el('li', `${name}: ${row.posts} posts entered; ${row.measured} measured, ${row.missing} missing; median ${plan.metric.toLowerCase()}: ${median}.`));
+  }
+  output.append(list);
+  output.append(el('p', result.comparable ? 'Descriptive comparison only. Counts are user-entered; post age and data quality are not verified. Differences do not establish cause or predict future results.' : 'Not enough measured data for a comparison. Enter at least two measured posts in each format; missing values are excluded from medians.'));
+});
+$('#clear-outcomes').addEventListener('click', clearOutcomes);
 $('#clear-plan').addEventListener('click', clearPlan);
 $('#save-plan').addEventListener('click', () => {
   const result = savePlan(getLocalStorage(), readPlan());
@@ -112,7 +137,7 @@ $('#load-plan').addEventListener('click', () => {
   const result = loadPlan(getLocalStorage());
   if (result.status === 'loaded') {
     for (const [key, id] of Object.entries({a:'plan-a',b:'plan-b',start:'plan-start',end:'plan-end',metric:'plan-metric',age:'plan-age'})) $(`#${id}`).value = result.plan[key];
-    $('#plan-output').replaceChildren();
+    $('#plan-output').replaceChildren(); clearOutcomes();
   }
   $('#storage-status').textContent = ({ loaded: 'Saved plan loaded. Choose Create plan to review it.', missing: 'No saved plan was found in this browser profile.', invalid: 'The saved plan is invalid or unsupported. You can delete it.', unavailable: 'Browser storage is unavailable. The plan could not be loaded.' })[result.status];
 });
@@ -147,4 +172,5 @@ $('#lookup-form').addEventListener('submit', async (event) => {
 });
 $('#timezone').addEventListener('change', render);
 $('#format-filter').addEventListener('change', render);
+clearOutcomes();
 render();
