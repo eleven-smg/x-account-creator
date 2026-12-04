@@ -25,3 +25,33 @@ export function researchExport(account, comparisonZone) {
     }))
   };
 }
+
+// Imported files are untrusted. Validate bounds, then rebuild only the fields used by the UI.
+export function importResearch(value) {
+  const fail = () => null;
+  const string = (s, max) => typeof s === 'string' && s.length <= max;
+  const date = (s) => s === null || (string(s, 64) && Number.isFinite(Date.parse(s)));
+  const number = (n) => n === null || (Number.isSafeInteger(n) && n >= 0);
+  if (!value || typeof value !== 'object' || value.schema !== 'research-lab-export-v1' ||
+      !value.profile || !string(value.profile.name, 200) || !/^@[a-z0-9_]{1,15}$/i.test(value.profile.handle || '') ||
+      !date(value.snapshotAt) || value.snapshotAt === null || !Array.isArray(value.posts) || value.posts.length > 10) return fail();
+  const ids = new Set();
+  const posts = [];
+  for (const post of value.posts) {
+    if (!post || typeof post !== 'object' || typeof post.id !== 'string' || !/^\d{1,19}$/.test(post.id) || ids.has(post.id) ||
+        !(post.text === null || string(post.text, 10000)) || !date(post.createdAt) ||
+        !['page','post-id','unknown'].includes(post.timeSource) ||
+        ![post.likes,post.reposts,post.replies].every(number) || typeof post.mediaKnown !== 'boolean' ||
+        !Array.isArray(post.media) || post.media.length > 20) return fail();
+    const media = [];
+    for (const item of post.media) {
+      if (!item || !['photo','video','animated_gif'].includes(item.type) || !number(item.previewWidth) || !number(item.previewHeight)) return fail();
+      media.push({type:item.type, width:item.previewWidth, height:item.previewHeight});
+    }
+    ids.add(post.id);
+    posts.push({id:post.id, text:post.text || '', createdAt:post.createdAt, timeSource:post.timeSource,
+      likes:post.likes, reposts:post.reposts, replies:post.replies, media, mediaKnown:post.mediaKnown});
+  }
+  return {name:value.profile.name,handle:value.profile.handle,bio:'Imported snapshot; profile details not verified.',followers:null,
+    snapshotAt:value.snapshotAt,comparisonTimezone:string(value.comparisonTimezone, 100) ? value.comparisonTimezone : null,source:'Imported JSON snapshot',coverage:`${posts.length} saved posts · not full history`,posts,imported:true};
+}

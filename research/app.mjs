@@ -1,11 +1,12 @@
 import { dateInZone, formatPost, ratio, sortedPosts, summarize, summarizePostingTimes, experimentPrompt } from './analysis.mjs';
 import { validatePlan, savePlan, loadPlan, deletePlan } from './plan-storage.mjs';
 import { compareOutcomes } from './manual-outcomes.mjs';
-import { researchExport } from './export.mjs';
+import { researchExport, importResearch } from './export.mjs';
 
 const $ = (s) => document.querySelector(s);
 let liveAccount = null;
 let generation = 0;
+let importGeneration = 0;
 const el = (tag, text, className) => { const node = document.createElement(tag); if (text !== null) node.textContent = text; if (className) node.className = className; return node; };
 function addMedia(container, media) {
   if (!media.length) { container.append(el('span', 'Media not determined', 'media-tag')); return; }
@@ -27,12 +28,12 @@ function render() {
     for (const id of ['#account-name', '#account-handle', '#account-bio', '#avatar', '#followers', '#post-count', '#coverage', '#snapshot', '#summary-window']) $(id).textContent = '';
     return;
   }
-  const isLive = true;
-  $('#mode-title').textContent = isLive ? 'Public X data' : 'Demo data selected';
-  $('#profile-source').textContent = isLive ? 'PUBLIC X PROFILE' : 'SAMPLE PROFILE';
-  $('#observation-tag').textContent = isLive ? 'Exploratory only' : 'Illustrative only';
-  $('#mode-note').textContent = 'Visible posts only · not saved automatically';
-  $('#clear-live').hidden = !isLive;
+  const isLive = !account.imported;
+  $('#mode-title').textContent = isLive ? 'Public X data' : 'Saved snapshot';
+  $('#profile-source').textContent = isLive ? 'PUBLIC X PROFILE' : 'IMPORTED PROFILE';
+  $('#observation-tag').textContent = 'Exploratory only';
+  $('#mode-note').textContent = isLive ? 'Visible posts only · not saved automatically' : 'Loaded locally · not verified or refreshed';
+  $('#clear-live').hidden = false;
   $('#followers-label').textContent = 'followers unavailable';
   const zone = $('#timezone').value;
   const filter = $('#format-filter').value;
@@ -43,7 +44,7 @@ function render() {
   $('#followers').textContent = Number.isFinite(account.followers) ? account.followers.toLocaleString('en-US') : 'Unknown';
   $('#post-count').textContent = account.posts.length;
   $('#coverage').textContent = account.coverage;
-  $('#snapshot').textContent = `Metrics snapshot: ${dateInZone(account.snapshotAt, 'UTC')} UTC · browser page`;
+  $('#snapshot').textContent = `Metrics snapshot: ${dateInZone(account.snapshotAt, 'UTC')} UTC · ${isLive ? 'browser page' : 'imported file (not verified)'}`;
   const ordered = sortedPosts(account.posts);
   const dated = ordered.filter((post) => typeof post.createdAt === 'string' && Number.isFinite(Date.parse(post.createdAt)));
   $('#summary-window').textContent = dated.length ? `Window: ${dateInZone(dated.at(-1).createdAt, 'UTC')} – ${dateInZone(dated[0].createdAt, 'UTC')} UTC · snapshot: ${dateInZone(account.snapshotAt, 'UTC')} UTC` : 'No dated posts in sample.';
@@ -68,9 +69,9 @@ function render() {
   if (!visible.length) { posts.append(el('div', 'No posts in this sample match that format.', 'empty panel')); return; }
   visible.forEach((post) => {
     const article = el('article', null, 'post-card panel');
-    const top = el('div', null, 'post-top'); top.append(el('span', `${formatPost(post.media, post.mediaKnown)}${post.media.length ? ` · ${post.media.length} media` : ''}`, 'format-label'), el('span', isLive ? 'PUBLIC X POST' : 'FICTIONAL POST', 'post-id')); article.append(top);
+    const top = el('div', null, 'post-top'); top.append(el('span', `${formatPost(post.media, post.mediaKnown)}${post.media.length ? ` · ${post.media.length} media` : ''}`, 'format-label'), el('span', isLive ? 'PUBLIC X POST' : 'IMPORTED POST', 'post-id')); article.append(top);
     article.append(el('p', post.text || 'Text unavailable', 'post-text'));
-    if (isLive && /^\d{1,19}$/.test(post.id)) { const link = el('a', 'View original post', 'post-link'); link.href = `https://x.com/i/web/status/${post.id}`; link.target = '_blank'; link.rel = 'noopener noreferrer'; article.append(link); }
+    if (/^\d{1,19}$/.test(post.id)) { const link = el('a', 'View original post', 'post-link'); link.href = `https://x.com/i/web/status/${post.id}`; link.target = '_blank'; link.rel = 'noopener noreferrer'; article.append(link); }
     const times = el('div', null, 'times');
     const first = el('div', null); first.append(el('span', 'LAGOS · WAT', 'time-label'), el('strong', dateInZone(post.createdAt, 'Africa/Lagos')));
     const second = el('div', null); second.append(el('span', `${zone.toUpperCase()} · SELECTED`, 'time-label'), el('strong', dateInZone(post.createdAt, zone)));
@@ -147,6 +148,25 @@ $('#delete-plan').addEventListener('click', () => {
   $('#storage-status').textContent = result === 'deleted' ? 'Saved plan deleted from this browser profile.' : 'Browser storage is unavailable. The saved plan could not be deleted.';
 });
 
+$('#import-results').addEventListener('change', async (event) => {
+  const file = event.target.files?.[0];
+  event.target.value = '';
+  if (!file) return;
+  const requestImport = ++importGeneration;
+  const status = $('#import-status');
+  if (file.size > 256 * 1024) { status.textContent = 'File is too large. Choose a Research Lab JSON file under 256 KB.'; return; }
+  try {
+    const account = importResearch(JSON.parse(await file.text()));
+    if (requestImport !== importGeneration) return;
+    if (!account) throw new Error('Invalid sample');
+    generation++; liveAccount = account;
+    if ([...$('#timezone').options].some((option) => option.value === account.comparisonTimezone)) $('#timezone').value = account.comparisonTimezone;
+    $('#lookup-status').textContent = 'Saved sample loaded. No search was performed; data is not verified or refreshed.';
+    $('#export-status').textContent = '';
+    status.textContent = 'Saved sample loaded in this tab. The file remains on your device.';
+    render();
+  } catch { if (requestImport === importGeneration) status.textContent = 'Could not open this file. Choose a valid Research Lab sample JSON; previous results remain unchanged.'; }
+});
 $('#export-results').addEventListener('click', () => {
   if (!liveAccount) return;
   try {
@@ -162,11 +182,12 @@ $('#export-results').addEventListener('click', () => {
     $('#export-status').textContent = 'Download requested. The file is unencrypted and will not update automatically.';
   } catch { $('#export-status').textContent = 'The download could not be prepared. Please try again.'; }
 });
-$('#clear-live').addEventListener('click', () => { generation++; liveAccount = null; $('#username').value = ''; $('#lookup-status').textContent = 'Results cleared from this tab.'; render(); });
+$('#clear-live').addEventListener('click', () => { generation++; importGeneration++; liveAccount = null; $('#username').value = ''; $('#lookup-status').textContent = 'Results cleared from this tab.'; render(); });
 $('#lookup-form').addEventListener('submit', async (event) => {
   event.preventDefault();
   const username = $('#username').value.trim();
   if (!/^@?[A-Za-z0-9_]{1,15}$/.test(username)) { $('#lookup-status').textContent = 'Enter a valid username (1–15 letters, numbers or underscores).'; return; }
+  importGeneration++;
   const requestGeneration = ++generation;
   const button = $('#lookup-button'); button.disabled = true;
   $('#lookup-status').textContent = 'Looking up the account and its first page of posts…';

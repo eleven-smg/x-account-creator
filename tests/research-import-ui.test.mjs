@@ -1,0 +1,32 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import { chromium } from 'playwright';
+import { createResearchServer } from '../research/browser-server.mjs';
+import { researchExport } from '../research/export.mjs';
+
+test('opens a downloaded sample locally, labels it and rejects bad files safely', async(t)=>{
+  let lookups=0;
+  const server=createResearchServer({lookupProfile:async()=>{lookups++; throw new Error('unexpected');}});
+  server.listen(0,'127.0.0.1'); await once(server,'listening'); t.after(()=>new Promise(resolve=>server.close(resolve)));
+  const browser=await chromium.launch({headless:true,...(process.env.TEST_CHROMIUM_PATH ? {executablePath:process.env.TEST_CHROMIUM_PATH} : {})}); t.after(()=>browser.close());
+  const page=await browser.newPage(); await page.goto(`http://127.0.0.1:${server.address().port}/`);
+  const sample={name:'<b>Example</b>',handle:'@example',snapshotAt:'2026-11-08T00:00:00Z',source:'Browser page',coverage:'1 post',posts:[{id:'123',text:'<script>bad()</script>',createdAt:'2026-11-07T18:35:13Z',timeSource:'page',likes:12,reposts:null,replies:2,mediaKnown:false,media:[]}]};
+  const data=researchExport(sample,'UTC');
+  await page.locator('#import-results').setInputFiles({name:'sample.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});
+  await page.getByText('Saved sample loaded in this tab.',{exact:false}).waitFor();
+  assert.equal(lookups,0); assert.equal(await page.locator('#mode-title').textContent(),'Saved snapshot');
+  assert.equal(await page.locator('#timezone').inputValue(),'UTC');
+  assert.match(await page.locator('#snapshot').textContent(),/imported file \(not verified\)/);
+  assert.equal(await page.locator('.post-text').textContent(),'<script>bad()</script>');
+  assert.equal(await page.locator('#posts script').count(),0);
+  assert.equal(await page.locator('.post-link').getAttribute('href'),'https://x.com/i/web/status/123');
+  await page.locator('#import-results').setInputFiles({name:'bad.json',mimeType:'application/json',buffer:Buffer.from('{bad')});
+  await page.waitForFunction(()=>document.querySelector('#import-status').textContent.includes('Could not open'));
+  assert.match(await page.locator('#import-status').textContent(),/Could not open/);
+  assert.equal(await page.locator('#account-handle').textContent(),'@example');
+  await page.locator('#import-results').setInputFiles({name:'huge.json',mimeType:'application/json',buffer:Buffer.alloc(256*1024+1)});
+  assert.match(await page.locator('#import-status').textContent(),/too large/);
+  await page.locator('#clear-live').click(); assert.equal(await page.locator('#empty-state').isVisible(),true);
+  assert.equal(lookups,0);
+});
