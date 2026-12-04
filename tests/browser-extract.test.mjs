@@ -34,3 +34,23 @@ test('extractor ignores hidden articles, accepts query links and leaves ambiguou
     assert.equal(result.posts[0].likes,null); assert.equal(result.posts[0].reposts,null); assert.equal(result.posts[0].replies,4);
   } finally { await browser.close(); }
 });
+
+test('primary timestamp permalink prevents attributed quoted or reposted content', async () => {
+  const browser = await chromium.launch({headless:true,...(process.env.TEST_CHROMIUM_PATH ? {executablePath:process.env.TEST_CHROMIUM_PATH} : {})});
+  try {
+    const page=await browser.newPage();
+    await page.setContent(`<h1>Fixture</h1>
+      <article><a href="/Other/status/1111111111111111"><time datetime="2026-01-01T00:00:00Z">Other</time></a><div data-testid="tweetText">Not ours</div><div><a href="/Tester/status/2222222222222222">Quoted tester</a></div></article>
+      <article><a href="/Tester/status/3333333333333333"><time datetime="2026-01-02T00:00:00Z">Our original</time></a><div data-testid="tweetText">Our post</div><div><a href="/Other/status/4444444444444444">Quoted other</a><video></video><div data-testid="tweetText">Quoted text</div><div role="group" aria-label="400 likes"></div></div></article>
+      <article><a href="/Other/status/5555555555555555">Other no clock</a><div><a href="/Tester/status/6666666666666666">Ambiguous quote</a></div></article>
+      <article><a href="/Tester/status/7777777777777777">Unambiguous without time</a><div data-testid="tweetText">Safe fallback</div></article>
+      <article><a href="/Tester/status/7777777777777777">Duplicate</a></article>
+      <article><a href="/Tester/status/8888888888888888"><time datetime="2026-01-03T00:00:00Z">Our quote-only post</time></a><div><a href="/Other/status/9999999999999999">Quote</a><div data-testid="tweetText">Only quoted text</div></div></article>`);
+    const result=await page.evaluate(extractVisiblePosts,'Tester');
+    assert.deepEqual(result.posts.map(post=>post.id),['3333333333333333','7777777777777777','8888888888888888']);
+    assert.equal(result.posts[0].text,'Our post');assert.equal(result.posts[0].createdAt,'2026-01-02T00:00:00Z');
+    assert.equal(result.posts[0].media.length,0);assert.equal(result.posts[0].mediaKnown,false);assert.equal(result.posts[0].likes,null);
+    assert.equal(result.posts[1].text,'Safe fallback');assert.equal(result.posts[1].createdAt,null);
+    assert.equal(result.posts[2].text,'');
+  } finally { await browser.close(); }
+});

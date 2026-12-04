@@ -16,7 +16,7 @@ test('full search pipeline renders a local fixture and updates timezone analysis
   const fixture=http.createServer((req,res)=>{
     if(req.url!=='/fixture') {res.writeHead(404);return res.end();}
     res.writeHead(200,{'content-type':'text/html; charset=utf-8'});
-    res.end(`<h1>Fixture profile</h1><article><a href="/fixture/status/2119136607009734978">Post</a><div data-testid="tweetText">Fixture post</div><time datetime="2026-11-07T18:35:13Z"></time><div role="group" aria-label="2 replies, 5 reposts, 12 likes"></div></article>`);
+    res.end(`<h1>Fixture profile</h1><article><a href="/fixture/status/2119136607009734978">Post</a><div data-testid="tweetText">Fixture post</div><time datetime="2026-11-07T18:35:13Z"></time><div role="group" aria-label="2 replies, 5 reposts, 12 likes"></div></article><article><a href="/fixture/status/2119136607009734988"><time datetime="2026-11-07T06:00:00Z">Time</time></a><div><a href="/other/status/1111111111111111">Quote</a><div data-testid="tweetText">Quoted text should not appear</div><video></video><div role="group" aria-label="400 likes"></div></div></article>`);
   });
   const fixtureOrigin=await listen(t,fixture);
   const lookupProfile=createPublicLookup({launch:()=>chromium.launch(chromiumOptions),profileBase:fixtureOrigin});
@@ -26,8 +26,10 @@ test('full search pipeline renders a local fixture and updates timezone analysis
   await page.goto(appOrigin); await page.locator('#risk-consent').check(); await page.locator('#username').fill('fixture'); await page.locator('#lookup-button').click();
   await page.waitForFunction(()=>document.querySelector('#lookup-status').textContent.includes('Lookup complete'),null,{timeout:15000});
   assert.equal(await page.locator('#account-handle').textContent(),'@fixture');
-  assert.equal(await page.locator('#post-count').textContent(),'1');
-  assert.equal(await page.locator('.post-text').textContent(),'Fixture post');
+  assert.equal(await page.locator('#post-count').textContent(),'2');
+  const texts=await page.locator('.post-text').allTextContents();
+  assert.deepEqual(new Set(texts),new Set(['Fixture post','Text unavailable']));
+  assert.doesNotMatch(await page.locator('#posts').textContent(),/Quoted text should not appear|400 likes/);
   assert.match(await page.locator('#summary').textContent(),/12 \(1 measured\)/);
   await page.locator('#timezone').selectOption('Africa/Lagos');
   assert.match(await page.locator('#time-summary tr').nth(3).textContent(),/18:00–23:59\s*1\s*12 \(1 measured\)/);

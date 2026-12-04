@@ -68,7 +68,7 @@ function render() {
   visible.forEach((post) => {
     const article = el('article', null, 'post-card panel');
     const top = el('div', null, 'post-top'); top.append(el('span', `${formatPost(post.media, post.mediaKnown)}${post.media.length ? ` · ${post.media.length} media` : ''}`, 'format-label'), el('span', isLive ? 'PUBLIC X POST' : 'FICTIONAL POST', 'post-id')); article.append(top);
-    article.append(el('p', post.text, 'post-text'));
+    article.append(el('p', post.text || 'Text unavailable', 'post-text'));
     if (isLive && /^\d{1,19}$/.test(post.id)) { const link = el('a', 'View original post', 'post-link'); link.href = `https://x.com/i/web/status/${post.id}`; link.target = '_blank'; link.rel = 'noopener noreferrer'; article.append(link); }
     const times = el('div', null, 'times');
     const first = el('div', null); first.append(el('span', 'LAGOS · WAT', 'time-label'), el('strong', dateInZone(post.createdAt, 'Africa/Lagos')));
