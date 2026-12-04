@@ -51,7 +51,16 @@ export class StepCoordinator {
     this.adapter.setManual(false);
     this.transition("cancelled", "Demo cancelled. No account was created.");
   }
-  async safeInspect() { try { return await this.adapter.inspect(); } catch { return null; } }
+  async safeInspect() {
+    let timer;
+    try {
+      return await Promise.race([
+        this.adapter.inspect(),
+        new Promise((resolve) => { timer = setTimeout(() => resolve(null), this.timeoutMs); }),
+      ]);
+    } catch { return null; }
+    finally { clearTimeout(timer); }
+  }
   async run() {
     const generation = ++this.generation;
     this.abort = new AbortController();

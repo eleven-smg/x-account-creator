@@ -40,8 +40,20 @@
         <div class="control-bar"><div class="live-status"><span class="live-dot" aria-hidden="true"></span><p id="message" role="status" aria-live="polite">Ready to start the local demo.</p></div><div class="actions"><button id="start" class="primary" type="button">Start demo <span aria-hidden="true">→</span></button><button id="takeover" class="primary" type="button" hidden>Take over</button><button id="resume" class="primary" type="button" hidden>Continue automation <span aria-hidden="true">→</span></button><button id="cancel" class="secondary" type="button" hidden>Cancel run</button><button id="restart" class="secondary" type="button" hidden>Start again</button></div></div>
       </section>
     </div>
+    <details class="vault-panel onboarding">
+      <summary><span><span class="eyebrow">OPTIONAL CHECKLIST</span><strong>After signup: your next steps</strong><small>Manual actions only · available even when the demo is incomplete</small></span><span class="summary-action">Open <span aria-hidden="true">⌄</span></span></summary>
+      <div class="onboarding-content">
+        <p>Use this checklist yourself after creating an account elsewhere. The demo cannot confirm an account was created, check its health or perform these actions.</p>
+        <div class="onboarding-item"><div><strong>Review profile details</strong><p>Check the name, bio and profile information you want to share.</p></div><div><label for="profile-check">Your progress</label><select id="profile-check" class="onboarding-choice"><option value="not-started">Not started</option><option value="done">Done</option><option value="skipped">Skipped</option></select></div></div>
+        <div class="onboarding-item"><div><strong>Review security settings</strong><p>Consider unique credentials and available account security settings.</p></div><div><label for="security-check">Your progress</label><select id="security-check" class="onboarding-choice"><option value="not-started">Not started</option><option value="done">Done</option><option value="skipped">Skipped</option></select></div></div>
+        <div class="onboarding-item"><div><strong>Review privacy and notifications</strong><p>Choose settings that fit how you want to use the account.</p></div><div><label for="privacy-check">Your progress</label><select id="privacy-check" class="onboarding-choice"><option value="not-started">Not started</option><option value="done">Done</option><option value="skipped">Skipped</option></select></div></div>
+        <div class="onboarding-actions"><button class="secondary" type="button" id="onboarding-reset">Reset checklist</button><span id="onboarding-status" role="status" aria-live="polite">0 done · 0 skipped · 3 not started</span></div>
+        <p class="onboarding-note">Your choices stay in this tab and reset on reload. No actions are performed, and this checklist does not indicate account health.</p>
+      </div>
+    </details>
     <footer>Prototype · No real accounts, inbox access, or external requests</footer>
   </main>
   <script type="module" src="./app.mjs"></script>
+  <script type="module" src="./onboarding.mjs"></script>
 </body>
 </html>

@@ -17,19 +17,21 @@ export function dateInZone(instant, zone) {
   try { return new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: zone }).format(date); }
   catch { return 'Unknown time'; }
 }
-export function summarize(posts) {
+const metricName = (metric) => ['likes', 'reposts', 'replies'].includes(metric) ? metric : 'likes';
+export function summarize(posts, metric = 'likes') {
+  metric = metricName(metric);
   const groups = new Map();
   for (const post of posts) {
     const type = formatPost(post.media, post.mediaKnown);
     if (!groups.has(type)) groups.set(type, []);
-    if (Number.isFinite(post.likes) && post.likes >= 0) groups.get(type).push(post.likes);
+    if (Number.isFinite(post[metric]) && post[metric] >= 0) groups.get(type).push(post[metric]);
   }
   return [...groups.entries()].map(([type, values]) => {
     values.sort((a, b) => a - b);
     const middle = Math.floor(values.length / 2);
-    const medianLikes = values.length ? (values.length % 2 ? values[middle] : (values[middle - 1] + values[middle]) / 2) : null;
+    const medianValue = values.length ? (values.length % 2 ? values[middle] : (values[middle - 1] + values[middle]) / 2) : null;
     const postCount = posts.filter((p) => formatPost(p.media, p.mediaKnown) === type).length;
-    return { type, postCount, measuredCount: values.length, medianLikes };
+    return { type, postCount, measuredCount: values.length, medianValue };
   });
 }
 export function sortedPosts(posts) {
@@ -38,9 +40,10 @@ export function sortedPosts(posts) {
 }
 
 // Descriptive only: compare posting-time buckets in the user's selected timezone.
-export function summarizePostingTimes(posts, zone) {
+export function summarizePostingTimes(posts, zone, metric = 'likes') {
+  metric = metricName(metric);
   const groups = ['00:00–05:59', '06:00–11:59', '12:00–17:59', '18:00–23:59']
-    .map((label) => ({label, postCount:0, likes:[]}));
+    .map((label) => ({label, postCount:0, values:[]}));
   let formatter;
   try { formatter = new Intl.DateTimeFormat('en-GB', {timeZone:zone, hour:'2-digit', hourCycle:'h23'}); }
   catch { formatter = null; }
@@ -53,12 +56,22 @@ export function summarizePostingTimes(posts, zone) {
     const group = groups[Math.floor(hour / 6)];
     group.postCount++;
     if (post.timeSource === 'post-id') estimatedCount++;
-    if (Number.isFinite(post.likes) && post.likes >= 0) group.likes.push(post.likes);
+    if (Number.isFinite(post[metric]) && post[metric] >= 0) group.values.push(post[metric]);
   }
-  const rows = groups.map(({label, postCount, likes}) => {
-    likes.sort((a, b) => a - b);
-    const middle = Math.floor(likes.length / 2);
-    return {label, postCount, measuredCount:likes.length, medianLikes:likes.length ? (likes.length % 2 ? likes[middle] : (likes[middle - 1] + likes[middle]) / 2) : null};
+  const rows = groups.map(({label, postCount, values}) => {
+    values.sort((a, b) => a - b);
+    const middle = Math.floor(values.length / 2);
+    return {label, postCount, measuredCount:values.length, medianValue:values.length ? (values.length % 2 ? values[middle] : (values[middle - 1] + values[middle]) / 2) : null};
   });
   return {rows, unknownCount, estimatedCount};
+}
+
+// A comparison prompt, not a prediction or a posting recommendation.
+export function experimentPrompt(posts, metric = 'likes') {
+  metric = metricName(metric);
+  const groups = summarize(posts, metric).filter((r) => r.type !== 'Not determined' && r.measuredCount >= 2);
+  if (groups.length < 2) return 'Not enough comparable format data yet. Collect at least two measured posts in each of two formats before comparing.';
+  groups.sort((a, b) => b.medianValue - a.medianValue || a.type.localeCompare(b.type));
+  const [a, b] = groups;
+  return `Try an original-content experiment comparing ${a.type} and ${b.type}. In this sample, median ${metric} were ${a.medianValue} (${a.measuredCount} measured) and ${b.medianValue} (${b.measuredCount} measured). Compare similarly aged posts over a set period; the difference does not establish a cause.`;
 }
