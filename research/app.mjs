@@ -1,6 +1,7 @@
 import { dateInZone, formatPost, ratio, sortedPosts, summarize, summarizePostingTimes, experimentPrompt } from './analysis.mjs';
 import { validatePlan, savePlan, loadPlan, deletePlan } from './plan-storage.mjs';
 import { compareOutcomes } from './manual-outcomes.mjs';
+import { researchExport } from './export.mjs';
 
 const $ = (s) => document.querySelector(s);
 let liveAccount = null;
@@ -21,7 +22,7 @@ function render() {
   $('#empty-state').hidden = Boolean(account);
   $('#results').hidden = !account;
   if (!account) {
-    $('#mode-title').textContent = 'Waiting for a search'; $('#mode-note').textContent = 'No account has been loaded'; $('#clear-live').hidden = true;
+    $('#mode-title').textContent = 'Waiting for a search'; $('#mode-note').textContent = 'No account has been loaded'; $('#clear-live').hidden = true; $('#export-status').textContent = '';
     $('#posts').replaceChildren(); $('#summary').replaceChildren(); $('#time-summary').replaceChildren(); $('#time-zone-summary').textContent = ''; $('#time-quality').textContent = ''; $('#experiment-prompt').textContent = '';
     for (const id of ['#account-name', '#account-handle', '#account-bio', '#avatar', '#followers', '#post-count', '#coverage', '#snapshot', '#summary-window']) $(id).textContent = '';
     return;
@@ -30,7 +31,7 @@ function render() {
   $('#mode-title').textContent = isLive ? 'Public X data' : 'Demo data selected';
   $('#profile-source').textContent = isLive ? 'PUBLIC X PROFILE' : 'SAMPLE PROFILE';
   $('#observation-tag').textContent = isLive ? 'Exploratory only' : 'Illustrative only';
-  $('#mode-note').textContent = 'Visible posts only · not saved';
+  $('#mode-note').textContent = 'Visible posts only · not saved automatically';
   $('#clear-live').hidden = !isLive;
   $('#followers-label').textContent = 'followers unavailable';
   const zone = $('#timezone').value;
@@ -146,6 +147,21 @@ $('#delete-plan').addEventListener('click', () => {
   $('#storage-status').textContent = result === 'deleted' ? 'Saved plan deleted from this browser profile.' : 'Browser storage is unavailable. The saved plan could not be deleted.';
 });
 
+$('#export-results').addEventListener('click', () => {
+  if (!liveAccount) return;
+  try {
+    const payload = researchExport(liveAccount, $('#timezone').value);
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `research-${liveAccount.handle.replace(/[^a-z0-9_]/gi, '') || 'sample'}.json`;
+    document.body.append(link); link.click(); link.remove();
+    // Allow the browser to begin the download before releasing the object URL.
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    $('#export-status').textContent = 'Download requested. The file is unencrypted and will not update automatically.';
+  } catch { $('#export-status').textContent = 'The download could not be prepared. Please try again.'; }
+});
 $('#clear-live').addEventListener('click', () => { generation++; liveAccount = null; $('#username').value = ''; $('#lookup-status').textContent = 'Results cleared from this tab.'; render(); });
 $('#lookup-form').addEventListener('submit', async (event) => {
   event.preventDefault();
@@ -160,7 +176,8 @@ $('#lookup-form').addEventListener('submit', async (event) => {
     if (requestGeneration !== generation) return;
     if (!response.ok) throw new Error(result.error || 'Lookup failed.');
     liveAccount = result.account;
-    $('#lookup-status').textContent = 'Lookup complete. Only visible posts are shown; results are not saved.';
+    $('#export-status').textContent = '';
+    $('#lookup-status').textContent = 'Lookup complete. Only visible posts are shown; results are not saved automatically.';
     render();
   } catch (error) {
     if (requestGeneration === generation) {

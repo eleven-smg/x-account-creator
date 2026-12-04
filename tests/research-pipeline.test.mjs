@@ -31,6 +31,16 @@ test('full search pipeline renders a local fixture and updates timezone analysis
   assert.deepEqual(new Set(texts),new Set(['Fixture post','Text unavailable']));
   assert.doesNotMatch(await page.locator('#posts').textContent(),/Quoted text should not appear|400 likes/);
   assert.match(await page.locator('#summary').textContent(),/12 \(1 measured\)/);
+  await page.locator('#format-filter').selectOption('Photo');
+  const downloadPromise=page.waitForEvent('download');
+  await page.locator('#export-results').click();
+  const download=await downloadPromise;
+  assert.equal(download.suggestedFilename(),'research-fixture.json');
+  let chunks=''; for await (const chunk of await download.createReadStream()) chunks+=chunk;
+  const exported=JSON.parse(chunks);
+  assert.equal(exported.profile.handle,'@fixture'); assert.equal(exported.posts.length,2);
+  assert.equal(exported.posts.find(post=>post.text===null).likes,null);
+  assert.doesNotMatch(chunks,/Quoted text should not appear|400 likes/);
   await page.locator('#timezone').selectOption('Africa/Lagos');
   assert.match(await page.locator('#time-summary tr').nth(3).textContent(),/18:00–23:59\s*1\s*12 \(1 measured\)/);
   assert.match(await page.locator('#time-quality').textContent(),/Unavailable times: 0 · Estimated from post ID: 0/);
