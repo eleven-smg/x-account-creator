@@ -27,6 +27,13 @@ test('posting-time table updates with selected timezone and separates missing ti
   await page.locator('#timezone').selectOption('UTC');
   const utc=await rows(); assert.match(utc[2],/12:00–17:59\s*2\s*21 \(2 measured\)/);
   assert.match(await page.locator('#time-zone-summary').textContent(),/UTC \(selected timezone\)/);
+  await page.locator('#observation-metric').selectOption('replies');
+  assert.match(await page.locator('#observation-description').textContent(),/Median replies/);
+  assert.match((await rows())[2],/12:00–17:59\s*2\s*0.5 \(2 measured\)/);
+  assert.deepEqual(await page.locator('.observation-metric-heading').allTextContents(),['Median replies','Median replies']);
+  await page.locator('#observation-metric').selectOption('reposts');
+  assert.match((await rows())[2],/12:00–17:59\s*2\s*Not available/);
+  await page.locator('#observation-metric').selectOption('likes');
   await page.locator('#timezone').selectOption('Africa/Lagos');
   assert.match(await page.locator('#time-zone-summary').textContent(),/Africa\/Lagos \(selected timezone\)/);
   assert.match((await rows())[2],/12:00–17:59\s*2\s*21 \(2 measured\)/);

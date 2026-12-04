@@ -17,3 +17,5 @@
 .import-panel,.export-panel{padding:24px}.import-panel p:not(.eyebrow),.export-panel p{color:var(--muted);font-size:14px}.import-panel input[type=file]{max-width:100%;font:inherit;font-size:14px}.import-panel #import-status:empty,.export-panel #export-status:empty{display:none}@media(max-width:520px){.import-panel,.export-panel{padding:20px}}
 
 #account-name,.post-text{overflow-wrap:anywhere}
+
+#observation-metric{max-width:220px;margin-bottom:4px}

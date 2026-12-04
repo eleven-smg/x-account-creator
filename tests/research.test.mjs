@@ -20,13 +20,13 @@ test('timezones account for DST and reject invalid dates or zones', () => {
 });
 test('summary handles missing metrics and empty data without changing original data', () => {
   const input = [{media:[],likes:2},{media:[],likes:8},{media:[],likes:null},{media:[{type:'photo'}],likes:undefined}];
-  assert.deepEqual(summarize(input), [{type:'Text only',postCount:3,measuredCount:2,medianLikes:5},{type:'Photo',postCount:1,measuredCount:0,medianLikes:null}]);
+  assert.deepEqual(summarize(input), [{type:'Text only',postCount:3,measuredCount:2,medianValue:5},{type:'Photo',postCount:1,measuredCount:0,medianValue:null}]);
   assert.deepEqual(summarize([]), []); assert.deepEqual(input.map(x=>x.likes),[2,8,null,undefined]);
 });
 test('fixture counts, chronological order and median reconcile', () => {
   const posts = samples[0].posts;
   assert.equal(posts.length, 6); assert.equal(sortedPosts([...posts].reverse())[0].id, 'n6');
-  assert.deepEqual(summarize(posts).find(r=>r.type==='Text only'), {type:'Text only',postCount:2,measuredCount:2,medianLikes:32});
+  assert.deepEqual(summarize(posts).find(r=>r.type==='Text only'), {type:'Text only',postCount:2,measuredCount:2,medianValue:32});
   assert.equal(summarize(posts).reduce((n,row)=>n+row.postCount,0),posts.length);
   assert.deepEqual(samples[1].posts.find(p=>p.id==='f3').media.map(m=>m.type),['video','photo']);
 });
@@ -42,7 +42,7 @@ test('posting-time summary reconciles missing metrics, estimated and unknown tim
   ];
   const result = summarizePostingTimes(posts,'UTC');
   assert.deepEqual(result.rows.map(r=>r.postCount),[2,1,1,1]);
-  assert.deepEqual(result.rows.map(r=>r.medianLikes),[5,null,0,9]);
+  assert.deepEqual(result.rows.map(r=>r.medianValue),[5,null,0,9]);
   assert.deepEqual(result.rows.map(r=>r.measuredCount),[2,0,1,1]);
   assert.equal(result.unknownCount,2); assert.equal(result.estimatedCount,1);
   assert.equal(result.rows.reduce((n,row)=>n+row.postCount,0)+result.unknownCount,posts.length);
@@ -55,7 +55,7 @@ test('posting-time summary uses selected timezone and DST boundaries', () => {
   assert.deepEqual(summarizePostingTimes(posts,'Australia/Sydney').rows.map(r=>r.postCount),[0,0,0,2]);
   const crossing=[{createdAt:'2026-01-01T13:30:00Z',likes:1},{createdAt:'2026-07-01T13:30:00Z',likes:3}];
   assert.deepEqual(summarizePostingTimes(crossing,'Australia/Sydney').rows.map(r=>r.postCount),[1,0,0,1]);
-  assert.deepEqual(summarizePostingTimes([],'UTC').rows.map(r=>r.medianLikes),[null,null,null,null]);
+  assert.deepEqual(summarizePostingTimes([],'UTC').rows.map(r=>r.medianValue),[null,null,null,null]);
 });
 
 test('experiment prompts require two measured posts in each known format', () => {
@@ -64,4 +64,15 @@ test('experiment prompts require two measured posts in each known format', () =>
   const prompt=experimentPrompt(posts);
   assert.match(prompt,/Photo and Video/); assert.match(prompt,/15 \(2 measured\)/); assert.match(prompt,/5 \(2 measured\)/);
   assert.match(prompt,/similarly aged posts/); assert.match(prompt,/does not establish a cause/);
+});
+
+
+test('observation metrics switch between likes, replies and reposts without treating missing as zero', () => {
+  const posts=[{media:[{type:'photo'}],createdAt:'2026-01-01T12:00:00Z',likes:3,replies:0,reposts:1},{media:[{type:'photo'}],createdAt:'2026-01-01T12:30:00Z',likes:9,replies:null,reposts:3}];
+  assert.equal(summarize(posts,'replies')[0].medianValue,0);
+  assert.equal(summarize(posts,'replies')[0].measuredCount,1);
+  assert.equal(summarize(posts,'reposts')[0].medianValue,2);
+  assert.equal(summarizePostingTimes(posts,'UTC','reposts').rows[2].medianValue,2);
+  assert.equal(summarize(posts,'not-a-metric')[0].medianValue,6);
+  assert.match(experimentPrompt(posts,'replies'),/Not enough comparable/);
 });

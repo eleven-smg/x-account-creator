@@ -37,6 +37,9 @@ function render() {
   $('#followers-label').textContent = 'followers unavailable';
   const zone = $('#timezone').value;
   const filter = $('#format-filter').value;
+  const metric = ['likes', 'replies', 'reposts'].includes($('#observation-metric').value) ? $('#observation-metric').value : 'likes';
+  $('#observation-description').textContent = `Median ${metric} by format across the entire selected sample.`;
+  document.querySelectorAll('.observation-metric-heading').forEach((heading) => { heading.textContent = `Median ${metric}`; });
   $('#account-name').textContent = account.name;
   $('#account-handle').textContent = account.handle;
   $('#account-bio').textContent = account.bio;
@@ -49,19 +52,19 @@ function render() {
   const dated = ordered.filter((post) => typeof post.createdAt === 'string' && Number.isFinite(Date.parse(post.createdAt)));
   $('#summary-window').textContent = dated.length ? `Window: ${dateInZone(dated.at(-1).createdAt, 'UTC')} – ${dateInZone(dated[0].createdAt, 'UTC')} UTC · snapshot: ${dateInZone(account.snapshotAt, 'UTC')} UTC` : 'No dated posts in sample.';
   const summary = $('#summary'); summary.replaceChildren();
-  for (const row of summarize(account.posts)) {
+  for (const row of summarize(account.posts, metric)) {
     const tr = document.createElement('tr');
-    for (const value of [row.type, String(row.postCount), row.medianLikes === null ? 'Not available' : `${row.medianLikes.toLocaleString('en-US')} (${row.measuredCount} measured)`]) tr.append(el('td', value));
+    for (const value of [row.type, String(row.postCount), row.medianValue === null ? 'Not available' : `${row.medianValue.toLocaleString('en-US')} (${row.measuredCount} measured)`]) tr.append(el('td', value));
     summary.append(tr);
   }
-  $('#experiment-prompt').textContent = experimentPrompt(account.posts);
-  const timeSummary = summarizePostingTimes(account.posts, zone);
+  $('#experiment-prompt').textContent = experimentPrompt(account.posts, metric);
+  const timeSummary = summarizePostingTimes(account.posts, zone, metric);
   $('#time-zone-summary').textContent = `All sampled posts · ${zone} (selected timezone)`;
   $('#time-quality').textContent = `Unavailable times: ${timeSummary.unknownCount} · Estimated from post ID: ${timeSummary.estimatedCount}`;
   const timeTable = $('#time-summary'); timeTable.replaceChildren();
   for (const row of timeSummary.rows) {
     const tr = document.createElement('tr');
-    for (const value of [row.label, String(row.postCount), row.medianLikes === null ? 'Not available' : `${row.medianLikes.toLocaleString('en-US')} (${row.measuredCount} measured)`]) tr.append(el('td', value));
+    for (const value of [row.label, String(row.postCount), row.medianValue === null ? 'Not available' : `${row.medianValue.toLocaleString('en-US')} (${row.measuredCount} measured)`]) tr.append(el('td', value));
     timeTable.append(tr);
   }
   const posts = $('#posts'); posts.replaceChildren();
@@ -209,6 +212,7 @@ $('#lookup-form').addEventListener('submit', async (event) => {
   finally { button.disabled = false; }
 });
 $('#timezone').addEventListener('change', render);
+$('#observation-metric').addEventListener('change', render);
 $('#format-filter').addEventListener('change', render);
 clearOutcomes();
 render();
