@@ -4,6 +4,12 @@
   "version": "0.0.0",
   "type": "module",
   "description": "Local experimental research dashboard",
-  "scripts": { "research": "node research/browser-server.mjs", "test": "node --test tests/*.test.mjs" },
-  "dependencies": { "playwright": "1.63.0" }
+  "scripts": {
+    "research": "node research/browser-server.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "test:headed": "node --test tests-headed/*.test.mjs"
+  },
+  "dependencies": {
+    "playwright": "1.63.0"
+  }
 }
