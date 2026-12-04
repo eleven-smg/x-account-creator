@@ -78,7 +78,29 @@ function render() {
     const metrics = el('div', null, 'metrics'); metrics.append(el('span', `${count(post.likes)} likes`), el('span', `${count(post.reposts)} reposts`), el('span', `${count(post.replies)} replies`)); bottom.append(metrics); article.append(bottom); posts.append(article);
   });
 }
-$('#clear-live').addEventListener('click', () => { generation++; liveAccount = null; $('#username').value = ''; $('#lookup-status').textContent = 'Results cleared from this tab.'; render(); });
+function clearPlan() { $('#planner-form').reset(); $('#plan-output').replaceChildren(); }
+$('#planner-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const a = $('#plan-a').value, b = $('#plan-b').value;
+  const start = $('#plan-start').value, end = $('#plan-end').value;
+  const metric = $('#plan-metric').value.toLowerCase(), age = Number($('#plan-age').value);
+  const output = $('#plan-output'); output.replaceChildren();
+  if (a === b) { output.textContent = 'Choose two different formats to compare.'; return; }
+  if (!start || !end || start > end || !Number.isInteger(age) || age < 1 || age > 365) {
+    output.textContent = 'Choose a valid date range and a comparison age from 1 to 365 days.'; return;
+  }
+  const heading = el('h3', 'Your plan');
+  const list = el('ul', null);
+  for (const line of [
+    `Hypothesis: Your original ${a} posts may receive different ${metric} than your original ${b} posts.`,
+    `Window: ${start} to ${end} (inclusive).`,
+    `Compare the median ${metric} for each format after ${age} day${age === 1 ? '' : 's'}. Record how many posts and how many measured results each group has.`,
+    'Keep topics and audiences as comparable as possible; note missing data, post age and other differences. Review the results manually.'
+  ]) list.append(el('li', line));
+  output.append(heading, list);
+});
+$('#clear-plan').addEventListener('click', clearPlan);
+$('#clear-live').addEventListener('click', () => { generation++; liveAccount = null; clearPlan(); $('#username').value = ''; $('#lookup-status').textContent = 'Results cleared from this tab.'; render(); });
 $('#lookup-form').addEventListener('submit', async (event) => {
   event.preventDefault();
   const username = $('#username').value.trim();
@@ -91,6 +113,7 @@ $('#lookup-form').addEventListener('submit', async (event) => {
     const result = await response.json();
     if (requestGeneration !== generation) return;
     if (!response.ok) throw new Error(result.error || 'Lookup failed.');
+    clearPlan();
     liveAccount = result.account;
     $('#lookup-status').textContent = 'Lookup complete. Only visible posts are shown; results are not saved.';
     render();
