@@ -1,12 +1,14 @@
 // All extraction is limited to the rendered public profile. No private API calls,
 // cookie extraction, login or challenge solving. Mark anything uncertain unknown.
 export function extractVisiblePosts(username) {
-  const own = (node, article) => node && node.closest('article') === article;
+  const visible = (node) => Boolean(node && node.getClientRects().length && getComputedStyle(node).visibility === 'visible');
+  const own = (node, article) => node && node.closest('article') === article && visible(node);
   const posts = [];
   const seen = new Set();
   for (const article of document.querySelectorAll('article')) {
+    if (!visible(article)) continue;
     const links = [...article.querySelectorAll('a[href*="/status/"]')].filter((node) => own(node, article));
-    const path = links.map((node) => node.getAttribute('href')).find((href) => new RegExp(`^/${username}/status/[0-9]+(?:/|$)`, 'i').test(href));
+    const path = links.map((node) => node.getAttribute('href')).find((href) => new RegExp(`^/${username}/status/[0-9]+(?:[/?#]|$)`, 'i').test(href));
     const match = path?.match(/\/status\/(\d+)/);
     if (!match || seen.has(match[1])) continue;
     seen.add(match[1]);
@@ -14,7 +16,7 @@ export function extractVisiblePosts(username) {
     const timestamp = [...article.querySelectorAll('time[datetime]')].find((node) => own(node, article));
     const group = [...article.querySelectorAll('[role="group"][aria-label]')].find((node) => own(node, article));
     const label = group?.getAttribute('aria-label') || '';
-    const count = (kind) => { const m = label.match(new RegExp(`([0-9][0-9,]*)\\s+${kind}\\b`, 'i')); return m ? Number(m[1].replaceAll(',', '')) : null; };
+    const count = (kind) => { const m = label.match(new RegExp(`(?<![0-9.,-])([0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)\\s+${kind}\\b`, 'i')); return m ? Number(m[1].replaceAll(',', '')) : null; };
     const media = [];
     for (const element of article.querySelectorAll('img[src*="pbs.twimg.com/media/"], video')) {
       if (!own(element, article)) continue;

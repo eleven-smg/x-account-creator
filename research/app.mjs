@@ -1,4 +1,4 @@
-import { dateInZone, formatPost, ratio, sortedPosts, summarize, summarizePostingTimes } from './analysis.mjs';
+import { dateInZone, formatPost, ratio, sortedPosts, summarize, summarizePostingTimes, experimentPrompt } from './analysis.mjs';
 
 const $ = (s) => document.querySelector(s);
 let liveAccount = null;
@@ -20,7 +20,7 @@ function render() {
   $('#results').hidden = !account;
   if (!account) {
     $('#mode-title').textContent = 'Waiting for a search'; $('#mode-note').textContent = 'No account has been loaded'; $('#clear-live').hidden = true;
-    $('#posts').replaceChildren(); $('#summary').replaceChildren(); $('#time-summary').replaceChildren(); $('#time-zone-summary').textContent = ''; $('#time-quality').textContent = '';
+    $('#posts').replaceChildren(); $('#summary').replaceChildren(); $('#time-summary').replaceChildren(); $('#time-zone-summary').textContent = ''; $('#time-quality').textContent = ''; $('#experiment-prompt').textContent = '';
     for (const id of ['#account-name', '#account-handle', '#account-bio', '#avatar', '#followers', '#post-count', '#coverage', '#snapshot', '#summary-window']) $(id).textContent = '';
     return;
   }
@@ -50,6 +50,7 @@ function render() {
     for (const value of [row.type, String(row.postCount), row.medianLikes === null ? 'Not available' : `${row.medianLikes.toLocaleString('en-US')} (${row.measuredCount} measured)`]) tr.append(el('td', value));
     summary.append(tr);
   }
+  $('#experiment-prompt').textContent = experimentPrompt(account.posts);
   const timeSummary = summarizePostingTimes(account.posts, zone);
   $('#time-zone-summary').textContent = `All sampled posts · ${zone} (selected timezone)`;
   $('#time-quality').textContent = `Unavailable times: ${timeSummary.unknownCount} · Estimated from post ID: ${timeSummary.estimatedCount}`;

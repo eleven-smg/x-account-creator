@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ratio, formatPost, dateInZone, summarize, sortedPosts, summarizePostingTimes } from '../research/analysis.mjs';
+import { ratio, formatPost, dateInZone, summarize, sortedPosts, summarizePostingTimes, experimentPrompt } from '../research/analysis.mjs';
 import { samples } from '../research/data.mjs';
 
 test('aspect ratios reduce correctly; invalid or missing dimensions are unknown', () => {
@@ -56,4 +56,12 @@ test('posting-time summary uses selected timezone and DST boundaries', () => {
   const crossing=[{createdAt:'2026-01-01T13:30:00Z',likes:1},{createdAt:'2026-07-01T13:30:00Z',likes:3}];
   assert.deepEqual(summarizePostingTimes(crossing,'Australia/Sydney').rows.map(r=>r.postCount),[1,0,0,1]);
   assert.deepEqual(summarizePostingTimes([],'UTC').rows.map(r=>r.medianLikes),[null,null,null,null]);
+});
+
+test('experiment prompts require two measured posts in each known format', () => {
+  assert.match(experimentPrompt([{media:[],mediaKnown:false,likes:8}]),/Not enough comparable/);
+  const posts=[{media:[{type:'photo'}],likes:10},{media:[{type:'photo'}],likes:20},{media:[{type:'video'}],likes:4},{media:[{type:'video'}],likes:6},{media:[{type:'video'}],likes:null}];
+  const prompt=experimentPrompt(posts);
+  assert.match(prompt,/Photo and Video/); assert.match(prompt,/15 \(2 measured\)/); assert.match(prompt,/5 \(2 measured\)/);
+  assert.match(prompt,/similarly aged posts/); assert.match(prompt,/does not establish a cause/);
 });

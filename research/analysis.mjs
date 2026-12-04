@@ -62,3 +62,12 @@ export function summarizePostingTimes(posts, zone) {
   });
   return {rows, unknownCount, estimatedCount};
 }
+
+// A comparison prompt, not a prediction or a posting recommendation.
+export function experimentPrompt(posts) {
+  const groups = summarize(posts).filter((r) => r.type !== 'Not determined' && r.measuredCount >= 2);
+  if (groups.length < 2) return 'Not enough comparable format data yet. Collect at least two measured posts in each of two formats before comparing.';
+  groups.sort((a, b) => b.medianLikes - a.medianLikes || a.type.localeCompare(b.type));
+  const [a, b] = groups;
+  return `Try an original-content experiment comparing ${a.type} and ${b.type}. In this sample, median likes were ${a.medianLikes} (${a.measuredCount} measured) and ${b.medianLikes} (${b.measuredCount} measured). Compare similarly aged posts over a set period; the difference does not establish a cause.`;
+}

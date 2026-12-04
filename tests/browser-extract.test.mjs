@@ -23,3 +23,14 @@ test('visible extraction separates primary posts from nested quoted posts', asyn
     assert.equal(result.posts[1].likes,null);
   } finally { await browser.close(); }
 });
+
+test('extractor ignores hidden articles, accepts query links and leaves ambiguous metrics unknown', async () => {
+  const browser = await chromium.launch({headless:true,...(process.env.TEST_CHROMIUM_PATH ? {executablePath:process.env.TEST_CHROMIUM_PATH} : {})});
+  try {
+    const page = await browser.newPage();
+    await page.setContent(`<h1>Fixture</h1><article style="display:none"><a href="/tester/status/1111111111111111">Hidden</a><div data-testid="tweetText">hidden</div></article><article><a href="/tester/status/2119136607009734978?s=20">Date</a><div data-testid="tweetText">Visible</div><div role="group" aria-label="1.2 likes, 2.5K reposts, 4 replies"></div></article>`);
+    const result = await page.evaluate(extractVisiblePosts,'tester');
+    assert.equal(result.posts.length,1); assert.equal(result.posts[0].text,'Visible');
+    assert.equal(result.posts[0].likes,null); assert.equal(result.posts[0].reposts,null); assert.equal(result.posts[0].replies,4);
+  } finally { await browser.close(); }
+});

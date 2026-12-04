@@ -8,3 +8,5 @@
 #results:not([hidden]){display:grid;gap:20px}.empty-state{padding:32px}.empty-state p:not(.eyebrow){color:var(--muted);max-width:60ch}.risk-check{display:flex;gap:10px;align-items:flex-start;margin:16px 0 0;font-weight:500;color:var(--muted)}.risk-check input{width:18px;height:18px;flex:0 0 auto;margin:4px 0 0}.time-note{font-size:13px;color:var(--muted)}
 
 .time-analysis{border-top:1px solid var(--border);margin-top:20px;padding-top:20px}.time-analysis h3{font-size:16px;margin:0}.time-analysis>.muted{margin:8px 0}.time-analysis .summary-window{margin:10px 0 0}
+
+.experiment-idea{border-top:1px solid var(--border);margin-top:20px;padding-top:20px}.experiment-idea h3{font-size:16px;margin:0}.experiment-idea p{color:var(--muted);font-size:14px;margin:8px 0 0;max-width:72ch}

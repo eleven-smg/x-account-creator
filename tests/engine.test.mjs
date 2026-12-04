@@ -91,3 +91,15 @@ test("late inspection cannot resume after cancellation", async () => {
   assert.equal(f.engine.mode, "blocked"); assert.equal(f.adapter.pending.signal.aborted, true);
   assert.equal(f.engine.index, 0);
 });
+
+test('hung inspections block safely during start, resume and post-step confirmation', async () => {
+  const a = fixture(); a.engine.timeoutMs = 15; a.adapter.inspect = () => new Promise(() => {});
+  await a.engine.start(); assert.equal(a.engine.mode, 'blocked'); assert.deepEqual(a.adapter.calls, []);
+  const b = fixture(); b.engine.timeoutMs = 15; await start(b); b.engine.takeover();
+  b.adapter.inspect = () => new Promise(() => {}); await b.engine.resume();
+  assert.equal(b.engine.mode, 'blocked'); assert.deepEqual(b.adapter.calls, [0]);
+  const c = fixture(); c.engine.timeoutMs = 25; await start(c);
+  c.adapter.inspect = () => new Promise(() => {}); c.adapter.finish();
+  await new Promise((resolve) => setTimeout(resolve, 60));
+  assert.equal(c.engine.mode, 'blocked'); assert.equal(c.engine.index, 0); assert.deepEqual(c.adapter.calls, [0]);
+});
